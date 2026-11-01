@@ -632,7 +632,7 @@ function renderRibbon(d) {
 function drawRibbon() {
   const d = tl.d, t = d.timeline, g = d.settings, el = $("ribbon");
   const [a, b] = timelineRange();
-  const W = 1000, H = 112, barY = 40, barH = 30, axisY = 96;
+  const W = 1000, H = 124, barY = 40, barH = 30, axisY = 108;
   const x = ts => Math.max(0, Math.min(W, (ts - a) / (b - a) * W));
   const lim = workLimits(t);
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
@@ -661,10 +661,29 @@ function drawRibbon() {
     s0 = Math.max(s0, a); e0 = Math.min(e0, b);
     if (e0 > s0) svg.append(s("rect", { x: x(s0), y: barY + barH + 3, width: Math.max(2, x(e0) - x(s0)), height: 5, rx: 2, fill: "var(--meet)" }));
   });
-  timelineBlocks(t, g).forEach(([s0, e1]) => {
+  const blocks = timelineBlocks(t, g);
+  blocks.forEach(([s0, e1]) => {
     seg(Math.max(s0, lim[0]), Math.min(e1, lim[1]), "var(--data)");
     seg(s0, Math.min(e1, lim[0]), "var(--after)");
     seg(Math.max(s0, lim[1]), e1, "var(--after)");
+  });
+  // Durations of work blocks and the breaks between them: inside the span when the text
+  // fits, otherwise just below the bar, dropped if it would overlap the previous one there.
+  let belowRight = -Infinity;
+  const spanLabel = (s0, e0, insideStyle, belowStyle) => {
+    if (e0 <= a || s0 >= b) return;
+    const x0 = x(Math.max(s0, a)), x1 = x(Math.min(e0, b)), cx = (x0 + x1) / 2;
+    const text = dur(e0 - s0), w = text.length * LABEL_CHAR_PX;
+    if (x1 - x0 >= w + 8)
+      svg.append(s("text", { x: cx, y: barY + barH / 2 + 4, "text-anchor": "middle", text, style: insideStyle }));
+    else if (cx - w / 2 > belowRight + 4) {
+      svg.append(s("text", { x: cx, y: barY + barH + 21, "text-anchor": "middle", text, style: belowStyle }));
+      belowRight = cx + w / 2;
+    }
+  };
+  blocks.forEach(([s0, e1], i) => {
+    if (i) spanLabel(blocks[i - 1][1], s0, "fill:var(--muted)", "fill:var(--muted);font-size:10px");
+    spanLabel(s0, e1, "fill:#fff;font-weight:600", "fill:var(--data);font-size:10px;font-weight:600");
   });
   const labels = [];
   const mark = (ts, color, dash, label) => {
