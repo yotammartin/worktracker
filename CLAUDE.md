@@ -55,7 +55,7 @@ python3 tools/todo.py reopen
 - **Open to-dos carry over:** today's list is every open item with `for_day <= today`, plus such items closed today; a closed item stays in the list of its own `for_day`. An item with an earlier `for_day` is overdue, not lost. Closing the day (`closed_at`) only marks when after-hours started; it doesn't touch to-dos.
 - **`after_hours = 1`** means outside `work_start`–`work_end`, on a non-work day, or after the user closed the day. It is fixed at write time; changing the work window later does not re-label old rows.
 - **`domain`** is set only when a supported browser was in front; it is `''` otherwise. `www.` is stripped. Chromium incognito windows also store `''`, so a large `''` share under a browser app is private browsing, not a bug. Safari and Arc private windows are recorded normally.
-- **Personal time is a gap, not idle:** nothing is written to `usage` or `sessions` while a `personal_time` block runs. Account for it before reading gaps as breaks.
+- **Personal time is a gap, not idle:** nothing is written to `usage` or `sessions` while a `personal_time` block runs. Account for it before reading gaps as breaks. The same holds inside the daily tracking-off range (`tracking_off_from`–`tracking_off_to` in `--settings`; empty = none).
 - **App names** come from macOS and can contain invisible characters (WhatsApp is stored as `‎WhatsApp`). Match with `LIKE '%WhatsApp'` rather than `=`.
 - **Zoom meetings count as active** even with no input, unless the screen is locked. `usage` shows only which app was in front during a call; use `meetings` for meeting time. If `meetings` has no rows before some date, meeting recording simply wasn't available then. `loginwindow` is the lock screen; exclude it from "apps used".
 

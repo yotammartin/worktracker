@@ -106,6 +106,10 @@ DEFAULTS = {
     # Durations offered by the dashboard's personal-time button. Personal time
     # is not recorded at all and holds alerts until it ends.
     "personal_time_minutes": [30, 60],
+    # Daily range, HH:MM, when nothing is sampled, recorded or alerted. It may cross
+    # midnight ("22:00" to "07:00"). Both empty = always track.
+    "tracking_off_from": "",
+    "tracking_off_to": "",
     # The day timeline draws work stretches separated by a shorter break as one block.
     # Display only; breaks are still recorded and counted.
     "timeline_merge_minutes": 10,
@@ -270,6 +274,12 @@ def check_config(c):
     need(isinstance(c["personal_time_minutes"], list) and c["personal_time_minutes"]
          and all(_is_num(m, 1, 480) for m in c["personal_time_minutes"]),
          "personal_time_minutes must list 1-480")
+    for k in ("tracking_off_from", "tracking_off_to"):
+        need(c[k] == "" or (isinstance(c[k], str) and HHMM.match(c[k])), f"{k} must be HH:MM or empty")
+    need((c["tracking_off_from"] == "") == (c["tracking_off_to"] == ""),
+         "tracking_off_from and tracking_off_to must both be set or both be empty")
+    need(c["tracking_off_from"] == "" or c["tracking_off_from"] != c["tracking_off_to"],
+         "tracking_off_from and tracking_off_to must differ")
     for k, v in c["goals"].items():
         need(_is_num(v, 0, 168), f"goals.{k} must be 0-168")
     a = c["alerts"]
@@ -294,6 +304,15 @@ HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 def hm(s):
     h, m = s.split(":")
     return int(h) * 60 + int(m)
+
+
+def tracking_off(now):
+    """Whether now falls in the daily tracking-off range."""
+    if not cfg["tracking_off_from"]:
+        return False
+    t = datetime.fromtimestamp(now)
+    minutes, lo, hi = t.hour * 60 + t.minute, hm(cfg["tracking_off_from"]), hm(cfg["tracking_off_to"])
+    return lo <= minutes < hi if lo < hi else minutes >= lo or minutes < hi
 
 
 def _num(v, lo, hi):
@@ -344,6 +363,15 @@ def apply_config_patch(patch):
         clean["idle_threshold_minutes"] = int(_num(patch["idle_threshold_minutes"], 1, 60))
     if "timeline_merge_minutes" in patch:
         clean["timeline_merge_minutes"] = int(_num(patch["timeline_merge_minutes"], 0, 120))
+    for k in ("tracking_off_from", "tracking_off_to"):
+        if k in patch:
+            if patch[k] != "" and not HHMM.match(str(patch[k])):
+                raise ValueError(f"bad {k}")
+            clean[k] = str(patch[k])
+    off_from = clean.get("tracking_off_from", cfg["tracking_off_from"])
+    off_to = clean.get("tracking_off_to", cfg["tracking_off_to"])
+    if (off_from == "") != (off_to == "") or (off_from and off_from == off_to):
+        raise ValueError("set both tracking-off times, different from each other, or neither")
     start_hour = clean.get("day_starts_at_hour", cfg["day_starts_at_hour"])
     if start_hour * 60 > hm(clean.get("work_start", cfg["work_start"])):
         raise ValueError("the day must start before work starts")
@@ -763,7 +791,7 @@ class Tracker:
         if day != self.day:
             self.load_day(day)
         self.update_personal(now)
-        if self.personal:
+        if self.personal or tracking_off(now):
             # Nothing is sampled or stored; the time counts as a break.
             self.recent = []
             self.cont = self.after_cont = 0.0
@@ -1332,6 +1360,8 @@ def stats(q):
                         "continuous_work_minutes", "wind_down_minutes_before_end",
                         "early_start_from")},
             "personal_time_minutes": cfg["personal_time_minutes"],
+            "tracking_off_from": cfg["tracking_off_from"],
+            "tracking_off_to": cfg["tracking_off_to"],
         },
         "personal": personal_status(conn, now, today),
         "dataset": dataset,

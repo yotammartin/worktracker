@@ -48,7 +48,7 @@ There are no dependencies beyond PyObjC: the standard library's `http.server`, `
 
 1. **Reloads config** if `config.json`'s mtime changed. The merged settings are validated as a whole (`check_config`); an invalid file is rejected and the previous settings stay in effect. Week-start or day-start changes reload the day's running totals.
 2. **Sleep detection:** `dt` is the time since the last tick, and it counts only if it is ≤ 3 × `sample_seconds`. Longer gaps (sleep, a stuck timer) count as nothing, so a closed lid never becomes work.
-3. **Personal time:** while a block runs, nothing is sampled or written. The time counts as a break.
+3. **Personal time and tracking off:** while a personal-time block runs, or inside the daily `tracking_off_from`–`tracking_off_to` range (which may cross midnight), nothing is sampled or written and no alerts fire. The time counts as a break. The HTTP server keeps running.
 4. **Sampling:**
    - **Idle:** `CGEventSourceSecondsSinceLastEventType`, the seconds since the last keyboard or mouse input.
    - **Front app:** `NSWorkspace.frontmostApplication`.

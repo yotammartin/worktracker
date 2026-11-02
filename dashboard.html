@@ -368,6 +368,12 @@
       <p class="hint">Activity outside this window, on other days, or after you close the day counts as after hours. Activity before the day start counts toward the previous day.</p>
     </fieldset>
     <fieldset>
+      <legend>Tracking off</legend>
+      <div class="f"><label for="offF">Every day from</label><input type="time" id="offF"></div>
+      <div class="f"><label for="offT">Until</label><input type="time" id="offT"></div>
+      <p class="hint">Nothing is recorded and no alerts fire in this range; tracking resumes by itself at the end. It can cross midnight. Clear both to always track.</p>
+    </fieldset>
+    <fieldset>
       <legend>Alerts</legend>
       <div class="f full"><label for="plan">Your shutdown plan (finishes the sentence "If it's the end of the day, then I will...")</label><input type="text" id="plan" maxlength="200"></div>
       <div class="f"><label for="brk">Break reminder after (minutes)</label><input type="number" id="brk" min="10" max="480" step="5"></div>
@@ -1203,6 +1209,7 @@ $("settings").addEventListener("click", () => {
   $("wS").value = g.work_start; $("wE").value = g.work_end; $("plan").value = g.shutdown_plan;
   $("brk").value = g.alerts.continuous_work_minutes; $("idl").value = g.idle_threshold_minutes; $("tlM").value = g.timeline_merge_minutes;
   $("early").value = g.alerts.early_start_from;
+  $("offF").value = g.tracking_off_from; $("offT").value = g.tracking_off_to;
   $("aOn").checked = g.alerts.enabled;
   for (const [id, key] of [["rSty", "routine_style"], ["iSty", "important_style"]])
     $(id).replaceChildren(...Object.entries(ALERT_STYLES).map(([v, label]) => h("option", { value: v, selected: v === g.alerts[key], text: label })));
@@ -1222,6 +1229,7 @@ $("form").addEventListener("submit", async e => {
     work_start: $("wS").value, work_end: $("wE").value, shutdown_plan: $("plan").value,
     idle_threshold_minutes: +$("idl").value,
     timeline_merge_minutes: +$("tlM").value,
+    tracking_off_from: $("offF").value, tracking_off_to: $("offT").value,
     work_days: [...document.querySelectorAll("#wD input:checked")].map(i => +i.value),
     week_starts_on: +$("wkS").value,
     day_starts_at_hour: +$("dSH").value,
