@@ -85,6 +85,17 @@
   .hero .over { color: var(--over); }
   .hero .aside { display: flex; flex-direction: column; align-items: flex-end; gap: 24px; padding-top: 8px; }
 
+  /* week pace: the bar ends at the weekly limit, or at the hours worked once they pass it */
+  .pace { position: relative; padding: 24px 0; }
+  .pace .track { height: 16px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+  .pace .fill { height: 100%; background: var(--data); }
+  .pace .fill.over { background: var(--over); }
+  .pace .mark { position: absolute; top: 20px; height: 24px; width: 2px; margin-inline-start: -1px; background: var(--control); }
+  .pace .mark.now { background: var(--ink); }
+  .pace .mark span { position: absolute; top: 24px; right: 0; font-size: var(--caption); line-height: 20px; color: var(--muted); white-space: nowrap; }
+  .pace .mark.now span { top: -20px; color: var(--ink); font-weight: 600; }
+  .pace .mark.early span { right: auto; left: 0; }
+
   /* timeline */
   .ribbon { position: relative; cursor: crosshair; user-select: none; touch-action: pan-y; min-height: 122px; }
   svg text { font-family: var(--font); fill: var(--muted); font-size: 12px; }
@@ -306,6 +317,11 @@
   <div class="filters-on" id="filtersOn" hidden></div>
 
   <section class="hero" aria-label="Summary"><div id="hero"></div><div class="aside"><div id="dayAct"></div><dl class="stats" id="stats"></dl></div></section>
+
+  <section id="paceSec" hidden>
+    <div class="head"><h2 id="paceTitle"></h2><span class="quiet" id="paceSub"></span></div>
+    <div class="pace" id="pace" role="img"></div>
+  </section>
 
   <section id="tlSec" aria-label="Day timeline">
     <div class="ribbon" id="ribbon"></div>
@@ -533,6 +549,7 @@ function render(d) {
   const day = state.view === "day";
   renderToolbar(d);
   renderHero(d);
+  renderPace(d);
   // Sessions carry no app or site, so a filtered view has no honest timeline to show.
   const timeline = day && !isFiltered();
   $("tlSec").hidden = !timeline;
@@ -632,7 +649,7 @@ function renderHero(d) {
     else if (t.is_workday) dayEnd = t.now < t.we ? line(`Your workday ends at ${clock(t.we)}, in ${dur(t.we - t.now)}`)
       : line(`Your workday ended at ${clock(t.we)}, ${dur(t.now - t.we)} ago`, T.active > 0);
   }
-  if (state.view === "week" && !filtered && d.to === d.today) facts.push(paceText(d.week));
+  if (state.view === "week" && !filtered && d.to === d.today && !d.week.target) facts.push(paceText(d.week));
   const daysOff = d.daily.filter(x => x.in_range && !x.workday).reduce((sum, x) => sum + x.in_secs + x.after_secs, 0);
   const worked = d.daily.filter(x => x.in_range && x.workday && x.in_secs + x.after_secs > 0).length;
   if (state.view === "30d" && !filtered && worked) facts.push(`${dur((T.active - daysOff) / worked)} on an average work day${daysOff >= 60 ? `, plus ${dur(daysOff)} on days off` : ""}.`);
@@ -651,6 +668,27 @@ function renderHero(d) {
   if (day && t.is_today) $("dayAct").append(t.closed_at
       ? h("button", { class: "btn", text: "Reopen day", onclick: async () => { await post("/api/close", { reopen: true }); load(); } })
       : h("button", { class: "btn primary", text: "Close the day", onclick: async () => { await post("/api/close", {}); load(); } }));
+}
+
+function renderPace(d) {
+  const w = d.week, show = state.view === "week" && !isFiltered() && d.to === d.today && w.target > 0;
+  $("paceSec").hidden = !show;
+  if (!show) return;
+  const diff = w.active - w.expected, end = Math.max(w.ceiling, w.target, w.active), at = v => `${v / end * 100}%`;
+  $("paceTitle").textContent = w.frac < 0.05 ? "The week has just started"
+    : Math.abs(diff) < 300 ? "Right at the expected pace" : `${dur(Math.abs(diff))} ${diff > 0 ? "ahead of" : "behind"} the expected pace`;
+  $("paceSub").textContent = paceText(w);
+  const mark = (v, text, cls = "") => h("div", { class: `mark ${cls}${v < end / 2 ? " early" : ""}`, style: `left:${at(v)}` }, text ? h("span", { text }) : null);
+  const target = `${goalText(w.target)} target`, limit = `${goalText(w.ceiling)} limit`;
+  // Close together, the two labels would overlap, so the later mark carries both.
+  const close = w.ceiling > 0 && Math.abs(w.ceiling - w.target) / end < 0.2;
+  const both = w.target <= w.ceiling ? `${target}, ${limit}` : `${limit}, ${target}`;
+  $("pace").setAttribute("aria-label", `${dur(w.active)} worked, ${dur(w.expected)} expected by now, ${target}${w.ceiling ? `, ${limit}` : ""}`);
+  $("pace").replaceChildren(...[
+    h("div", { class: "track" }, h("div", { class: "fill" + (w.ceiling && w.active > w.ceiling ? " over" : ""), style: `width:${at(w.active)}` })),
+    mark(w.target, close ? (w.target > w.ceiling ? both : "") : target),
+    w.ceiling ? mark(w.ceiling, close ? (w.ceiling >= w.target ? both : "") : limit) : null,
+    w.frac < 0.05 ? null : mark(w.expected, `${dur(w.expected)} expected by now`, "now")].filter(Boolean));
 }
 
 function paceText(w) {
