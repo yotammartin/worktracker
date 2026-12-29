@@ -7,392 +7,387 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
-<meta name="theme-color" content="#0a4a7a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181d" media="(prefers-color-scheme: dark)">
 <style>
-  /* Palette: Okabe-Ito, chosen to stay distinguishable for colour-blind viewers.
-     Status is also encoded by shape (circle, triangle, square) and text. */
+  /* Data colours are from the Okabe-Ito palette, which stays distinguishable for
+     colour-blind viewers: blue = work hours, pink = after hours, purple = meetings. */
   :root {
-    --bg: #f2f4f7; --panel: #ffffff; --ink: #1a2030; --muted: #5b6678;
-    --line: #dce1e9; --grid: #e9edf2; --zone-in: #eef5fb; --zone-off: #f6f7f9;
-    --data: #0072b2; --after: #cc79a7; --meet: #7b5cc4;
-    --ok: #009e73; --warn: #e69f00; --over: #d55e00;
-    --ok-text: #006b4f; --warn-text: #7a5000; --over-text: #a13f00;
-    --font: ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: light dark;
+    --bg: #ffffff; --soft: #f4f5f7; --line: #e2e5ea; --control: #878e9a;
+    --ink: #181c23; --muted: #5d6573;
+    --data: #0072b2; --on-data: #ffffff; --after: #cc79a7; --on-after: #24101b; --meet: #7b5cc4;
+    --window: #e3eef6; --over: #a13f00;
+    --caption: 13px; --body: 14px; --heading: 16px; --verdict: 20px; --number: 44px;
+    --font: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #0f131a; --panel: #171c25; --ink: #e7eaf0; --muted: #98a2b3;
-      --line: #2a3140; --grid: #222936; --zone-in: #1a2431; --zone-off: #141922;
-      --data: #56b4e9; --after: #e48cc0; --meet: #b39ddb;
-      --ok: #2fc79a; --warn: #f0b429; --over: #f07c3a;
-      --ok-text: #5fe0b9; --warn-text: #f5c75a; --over-text: #f59a64;
+      --bg: #15181d; --soft: #1e2228; --line: #2e343d; --control: #707987;
+      --ink: #e8eaee; --muted: #9ba3b0;
+      --data: #56b4e9; --on-data: #08151e; --after: #e48cc0; --on-after: #24101b; --meet: #b39ddb;
+      --window: #1d2f3d; --over: #f59a64;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font);
-         font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+  html { scrollbar-gutter: stable; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: var(--body)/1.5 var(--font); font-variant-numeric: tabular-nums; }
   button, select, input, textarea { font: inherit; color: inherit; }
   :focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
+  h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h2 { font-size: var(--heading); font-weight: 600; line-height: 1.4; }
+  .quiet { color: var(--muted); }
+  .caption { color: var(--muted); font-size: var(--caption); }
 
-  /* toolbar */
-  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .toolbar-in { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-  .brand { font-weight: 650; margin-right: 4px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: var(--panel); }
-  .seg button { border: 0; background: none; padding: 5px 11px; cursor: pointer; border-right: 1px solid var(--line); }
-  .seg button:last-child { border-right: 0; }
-  .seg button[aria-pressed="true"] { background: var(--data); color: #fff; }
-  @media (prefers-color-scheme: dark) { .seg button[aria-pressed="true"] { color: #0b1118; } }
-  .step { display: inline-flex; align-items: center; gap: 4px; }
-  .step button, .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
-  .step button:disabled { opacity: .4; cursor: default; }
-  .btn:hover, .step button:not(:disabled):hover { border-color: var(--data); }
-  .btn.primary { background: var(--data); border-color: var(--data); color: #fff; }
-  @media (prefers-color-scheme: dark) { .btn.primary { color: #0b1118; } }
-  .range-label { min-width: 150px; text-align: center; font-weight: 550; }
-  .filters { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .filters label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-  .filters select { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 4px 8px; max-width: 170px; }
-  .filters select.on { border-color: var(--data); box-shadow: inset 0 0 0 1px var(--data); }
-  .spacer { flex: 1; }
-  .updated { color: var(--muted); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
-  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-  .pulse.live { background: var(--ok); }
+  .btn { min-height: 32px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--soft); }
+  .btn:disabled { opacity: .4; cursor: default; background: var(--bg); }
+  .btn.plain { border-color: transparent; }
+  .btn.primary { background: var(--data); border-color: var(--data); color: var(--on-data); font-weight: 600; }
+  .btn.primary:hover { background: color-mix(in srgb, var(--data) 88%, var(--ink)); }
+  .btn.icon { display: inline-grid; place-items: center; width: 32px; padding: 0; flex: none; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.with-icon { display: inline-flex; align-items: center; gap: 8px; }
+  .icon-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 16px 20px 56px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
-  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s6 { grid-column: span 6; } .s4 { grid-column: span 4; }
-  #side { grid-row: span 2; }
-  @media (max-width: 960px) { .s8, .s6, .s4 { grid-column: span 12; } #side { grid-row: auto; } }
-  .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-  h2 { font-size: 14px; font-weight: 650; margin: 0; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .empty { color: var(--muted); padding: 18px 0; }
-  .banner { grid-column: span 12; border: 1px solid var(--over); color: var(--over-text); border-radius: 8px; padding: 10px 14px; background: color-mix(in srgb, var(--over) 10%, var(--panel)); }
+  /* page frame: sizes follow the space left beside the chat panel, not the window */
+  .page { container: page / inline-size; }
+  .wrap { max-width: 1120px; margin-inline: auto; padding-inline: 24px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 10px; }
+  .bar h1 { font-size: var(--heading); font-weight: 600; white-space: nowrap; }
+  .bar .end { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+  .views { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--soft); margin-inline-end: 8px; }
+  .views button { min-height: 28px; padding: 3px 14px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+  .views button:hover { color: var(--ink); }
+  .views button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .14); }
+  .personal-on { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 
-  /* status chips: shape + text, not colour alone */
-  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
-  .chip::before { content: ""; width: 7px; height: 7px; background: currentColor; }
-  .chip.ok { color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 50%, transparent); background: color-mix(in srgb, var(--ok) 11%, transparent); }
-  .chip.ok::before { border-radius: 50%; }
-  .chip.warn { color: var(--warn-text); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 13%, transparent); }
-  .chip.warn::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-  .chip.over { color: var(--over-text); border-color: color-mix(in srgb, var(--over) 55%, transparent); background: color-mix(in srgb, var(--over) 12%, transparent); }
+  main { padding-block: 32px 64px; display: grid; gap: 32px; }
+  main.loading > :not(.skeleton) { display: none; }
+  .skeleton { display: grid; gap: 32px; }
+  .skeleton div { background: var(--soft); border-radius: 6px; }
+  main:not(.loading) .skeleton { display: none; }
+  .notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 8px 8px 16px; border-radius: 6px; background: var(--soft); }
+  .notice.bad { color: var(--over); margin-bottom: 10px; }
+  .filters-on { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .filters-on .btn { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
+
+  /* the answer: how much, against what, and is the day over */
+  .hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .hero .total { font-size: var(--number); font-weight: 650; line-height: 1.1; letter-spacing: -.02em; }
+  .hero .total span { font-size: var(--heading); font-weight: 400; letter-spacing: 0; color: var(--muted); overflow-wrap: anywhere; }
+  .hero .verdict { font-size: var(--verdict); font-weight: 600; line-height: 1.4; margin-top: 8px; }
+  .hero .day-end { font-size: var(--heading); }
+  .hero .day-end.over { font-weight: 600; }
+  .hero .over { color: var(--over); }
+  .hero .aside { display: flex; flex-direction: column; align-items: flex-end; gap: 24px; padding-top: 8px; }
 
   /* timeline */
-  .ribbon { position: relative; cursor: crosshair; user-select: none; touch-action: pan-y; }
-  .ribbon svg { width: 100%; height: auto; display: block; }
-  .tl-zoom { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-  .tl-zoom .btn { min-width: 30px; } .tl-zoom .btn:disabled { opacity: .45; cursor: default; }
-  .tl-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink); opacity: .45; pointer-events: none; }
-  .tl-brush { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--data) 16%, transparent); border: 1px solid var(--data); border-radius: 3px; pointer-events: none; }
-  .tl-tip { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); z-index: 5; min-width: 200px; max-width: 300px; padding: 8px 10px; font-size: 12px; line-height: 1.45;
-    background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(10, 14, 20, .18); pointer-events: none; }
-  .tl-tip .muted { color: var(--muted); }
-  .tl-tip .kv-row { display: flex; justify-content: space-between; gap: 14px; }
-  .tl-tip .kv-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tl-tip .alert-row { margin-top: 6px; color: var(--warn-text); }
-  [hidden] { display: none !important; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; margin-top: 8px; }
-  .legend i { display: inline-block; width: 12px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
-  .legend i.line { height: 0; border-top: 2px dashed; border-radius: 0; width: 14px; }
+  .ribbon { position: relative; cursor: crosshair; user-select: none; touch-action: pan-y; min-height: 122px; }
+  svg text { font-family: var(--font); fill: var(--muted); font-size: 12px; }
+  .ribbon svg, .chart svg { display: block; width: 100%; }
+  .tl-cursor { position: absolute; top: 20px; height: 64px; width: 1px; background: var(--ink); pointer-events: none; }
+  .tl-brush { position: absolute; top: 24px; height: 56px; background: color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 3px; pointer-events: none; }
+  .tl-tip { position: absolute; top: 100%; transform: translateX(-50%); z-index: 4; width: 280px; padding: 10px 12px; font-size: var(--caption);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(10 14 20 / .16); pointer-events: none; }
+  .tl-tip .top { margin-top: 8px; color: var(--muted); }
+  .tl-tip .top div { display: flex; justify-content: space-between; gap: 16px; }
+  .tl-tip .top span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 32px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: var(--caption); }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 2px; vertical-align: -1px; }
 
-  /* kpis */
-  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); padding: 0; }
-  .kpi { padding: 14px 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .kpi:first-child { border-left: 0; }
-  .kpi .l { color: var(--muted); font-size: 12px; }
-  .kpi .v { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
-  .kpi .v small { font-size: 13px; font-weight: 500; color: var(--muted); }
-  .kpi .d { font-size: 12px; color: var(--muted); min-height: 17px; }
-  .kpi .d.bad { color: var(--warn-text); }
-  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } .kpi:nth-child(4) { border-left: 0; } .kpi:nth-child(n+4) { border-top: 1px solid var(--line); } }
-  @media (max-width: 620px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(odd) { border-left: 0; } .kpi:nth-child(n+3) { border-top: 1px solid var(--line); } .kpi:nth-child(4) { border-left: 1px solid var(--line); } }
+  .stats { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; }
+  .stats dt { color: var(--muted); font-size: var(--caption); }
+  .stats dd { font-size: var(--heading); font-weight: 600; }
 
-  svg text { font-family: var(--font); fill: var(--muted); font-size: 11px; }
-  .chart svg { width: 100%; height: auto; display: block; }
+  .cols { display: grid; gap: 40px 48px; }
+  .main-col { display: grid; gap: 40px; min-width: 0; align-content: start; }
+  .two { display: grid; gap: 40px 48px; }
+  .two > *, .cols > * { min-width: 0; }
+  @container page (min-width: 600px) { .two { grid-template-columns: 1fr 1fr; } }
+  @container page (min-width: 940px) { .cols.with-side { grid-template-columns: minmax(0, 1fr) 340px; } #side { grid-area: 1 / 2; } .main-col { grid-row: 1; } }
+
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px; margin-bottom: 8px; }
+  .chart { min-height: 210px; }
   .bar-hit { fill: transparent; cursor: pointer; }
-  .bar-hit:hover { fill: color-mix(in srgb, var(--data) 8%, transparent); }
+  .bar-hit:hover { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
 
-  /* weekly pace */
-  .wk-big { font-size: 22px; font-weight: 650; }
-  .track { position: relative; height: 12px; border-radius: 6px; background: var(--grid); margin: 22px 0 28px; }
-  .track .fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--data); }
-  .track .fill.warn { background: var(--warn); } .track .fill.over { background: var(--over); }
-  .track .tick { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); opacity: .55; }
-  .track .tick span { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; }
-  .track .tick.exp { background: none; width: 0; top: -9px; }
-  .track .tick.exp::before { content: ""; position: absolute; left: -5px; top: 0; border: 5px solid transparent; border-top: 7px solid var(--ink); }
-  .track .tick.exp span { top: -22px; }
-  .note { font-size: 12px; color: var(--muted); margin-top: 12px; }
-  .kv { display: flex; flex-direction: column; gap: 8px; }
+  /* apps and websites */
+  .usage { container: usage / inline-size; margin-inline: -8px; }
+  .use { display: grid; grid-template-columns: 20px minmax(0, 5fr) minmax(24px, 3fr) 60px; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 4px 8px;
+    border: 0; border-radius: 6px; background: none; text-align: start; cursor: pointer; }
+  .use:hover { background: var(--soft); }
+  .use .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .use .meter i { display: block; height: 6px; min-width: 2px; border-radius: 2px; background: var(--data); }
+  .use .time, .use .change { text-align: end; white-space: nowrap; }
+  .use .change { display: none; color: var(--muted); font-size: var(--caption); }
+  @container usage (min-width: 440px) {
+    .compared .use { grid-template-columns: 20px minmax(0, 5fr) minmax(24px, 3fr) 60px 76px; }
+    .compared .use .change { display: block; }
+  }
+  .logo, .tile { width: 20px; height: 20px; border-radius: 4px; }
+  .logo { object-fit: contain; }
+  /* Many site icons are black on transparent. */
+  @media (prefers-color-scheme: dark) { .logo.site { background: #fff; padding: 2px; } .views button[aria-pressed="true"] { background: var(--line); } }
+  .tile { display: grid; place-items: center; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+  .more { margin-inline-start: -4px; }
 
-  /* tables */
-  table { width: 100%; border-collapse: collapse; }
-  .tscroll { position: relative; overflow-y: auto; }
-  .tscroll th { position: sticky; top: 0; z-index: 1; background: var(--panel); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--line); }
-  th { text-align: left; font-weight: 550; font-size: 12px; color: var(--muted); padding: 0 0 6px; border-bottom: 1px solid var(--line); }
-  td { padding: 7px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
-  th.n, td.n { text-align: right; padding-left: 12px; white-space: nowrap; }
-  td .link { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-  td .link:hover { color: var(--data); text-decoration: underline; }
-  td .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  td .ico { width: 16px; height: 16px; flex: none; border-radius: 3px; object-fit: contain; }
-  tr.sel td { background: color-mix(in srgb, var(--data) 9%, transparent); }
-  .mini { height: 4px; background: var(--grid); border-radius: 2px; margin-top: 4px; overflow: hidden; }
-  .mini i { display: block; height: 100%; background: var(--data); }
-  .up { color: var(--warn-text); } .flat { color: var(--muted); }
+  /* weekday by hour */
+  .heat { display: grid; grid-template-columns: 36px repeat(24, minmax(0, 1fr)); gap: 2px; font-size: 12px; color: var(--muted); }
+  .heat .cell { height: 22px; border-radius: 2px; background: var(--soft); }
+  .heat .row-name { align-self: center; }
+  .heat .hour { grid-column: span 6; padding-top: 4px; }
 
-  /* heatmap */
-  .heat { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 2px; }
-  .heat .c { height: 20px; border-radius: 3px; background: var(--grid); }
-  .heat .rl, .heat .cl { font-size: 11px; color: var(--muted); align-self: center; }
-  .heat .cl { grid-column: span 6; padding-top: 4px; }
-
-  /* side panel */
-  .todo-group { margin-bottom: 16px; }
-  .todo-group > b { display: block; font-weight: 600; margin-bottom: 4px; }
-  ul.todos { list-style: none; margin: 0 0 6px; padding: 0; }
-  .todo { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--grid); }
-  .todo input[type=checkbox] { margin: 3px 0 0; accent-color: var(--data); cursor: pointer; }
-  .todo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
-  .todo-text a { color: var(--data); }
+  /* to-dos */
+  .list-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .todo-group + .todo-group { margin-top: 24px; }
+  .todo { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 6px 66px 6px 8px; margin-inline: -8px; border-radius: 6px; }
+  .todo:has(.todo-since) { padding-right: 88px; }
+  .todo:hover, .todo:focus-within { background: var(--soft); }
+  .todo input[type=checkbox] { width: 16px; height: 16px; margin: 3px 0 0; flex: none; accent-color: var(--data); cursor: pointer; }
+  .todo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; unicode-bidi: plaintext; text-align: start; }
+  a { color: var(--data); }
   .todo.done .todo-text, .todo.dropped .todo-text { color: var(--muted); text-decoration: line-through; }
-  .todo.dropped .todo-text { opacity: .7; }
-  .todo-since { font-size: 11px; color: var(--warn-text); white-space: nowrap; margin-top: 2px; }
-  .todo.done .todo-since { color: var(--muted); }
-  .todo-acts { display: flex; opacity: 0; }
+  /* The day an item came from and its actions share one column, so nothing shifts or gets covered. */
+  .todo-since { position: absolute; right: 8px; top: 7px; font-size: var(--caption); color: var(--muted); white-space: nowrap; }
+  .todo:has(.todo-act):is(:hover, :focus-within) .todo-since { opacity: 0; }
+  .todo-acts { position: absolute; right: 4px; top: 3px; display: flex; opacity: 0; }
   .todo:hover .todo-acts, .todo:focus-within .todo-acts { opacity: 1; }
-  .todo-act { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 5px; font-size: 14px; line-height: 1.3; }
-  .todo-act:hover { color: var(--ink); }
-  .todo-act.done-act:hover { color: var(--ok-text); }
-  .todo-act.bin { color: var(--over); display: inline-flex; align-items: center; padding: 1px 5px; }
-  .todo-act.bin:hover { color: var(--over-text); }
-  .todo-act.bin svg { width: 14px; height: 14px; }
-  textarea.todo-add, textarea.todo-edit { min-height: 0; resize: none; padding: 5px 8px; }
-  .todo-add { border-style: dashed; }
-  textarea.todo-edit { flex: 1; width: auto; min-width: 0; padding: 1px 6px; }
-  .personal { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .personal.on { color: var(--ink); background: color-mix(in srgb, var(--after) 14%, transparent); border-radius: 7px; padding: 3px 4px 3px 10px; }
-  textarea { width: 100%; min-height: 64px; max-height: 60vh; field-sizing: content; resize: vertical; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); padding: 8px; }
-  .row-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
-  ul.alerts { list-style: none; margin: 0; padding: 0; }
-  ul.alerts li { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--grid); }
-  ul.alerts time { color: var(--muted); white-space: nowrap; min-width: 92px; }
+  .todo:has(.todo-edit) .todo-acts { display: none; }
+  @media (hover: none) { .todo-acts { opacity: 1; } .todo-since { position: static; } }
+  .todo-act { display: grid; place-items: center; width: 28px; height: 27px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
+  .todo-act svg { width: 16px; height: 16px; }
+  .todo-act:hover { color: var(--ink); background: var(--line); }
+  textarea { width: 100%; min-height: 34px; max-height: 40vh; padding: 5px 10px; field-sizing: content; resize: none; border: 1px solid var(--control); border-radius: 6px; background: var(--bg); unicode-bidi: plaintext; text-align: start; }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  .todo-add { margin-top: 6px; border-color: var(--line); }
+  .todo-add:hover { border-color: var(--control); }
+  .todo-edit { flex: 1; width: auto; min-width: 0; margin-block: -3px; }
 
-  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0; width: min(560px, 94vw); }
-  dialog::backdrop { background: rgba(10, 14, 20, .5); }
-  dialog form { padding: 20px; display: grid; gap: 14px; }
-  dialog h2 { font-size: 16px; }
-  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
-  legend { font-weight: 600; padding: 0 6px; }
-  .f { display: grid; gap: 3px; } .f.full { grid-column: span 2; }
-  .f label { color: var(--muted); font-size: 12px; }
-  .f input[type=number], .f input[type=time], .f input[type=text], .f select { border: 1px solid var(--line); border-radius: 7px; background: var(--panel); padding: 6px 8px; width: 100%; }
-  .days { display: flex; gap: 10px; flex-wrap: wrap; }
-  .days label { display: inline-flex; gap: 4px; align-items: center; color: var(--ink); font-size: 13px; }
-  .checks { display: grid; gap: 6px; grid-column: span 2; }
-  .hint { font-size: 12px; color: var(--muted); grid-column: span 2; }
-  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  details summary { cursor: pointer; font-size: var(--heading); font-weight: 600; }
+  details summary span { font-weight: 400; color: var(--muted); margin-inline-start: 4px; }
+  .alerts { margin-top: 8px; }
+  .alerts li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding: 5px 0; }
+  .alerts.one-day li { grid-template-columns: 48px minmax(0, 1fr); }
+  .alerts time { color: var(--muted); }
 
-  /* dataset switch */
-  .ds-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 4px 2px 70px; }
-  .ds-badge { font-size: 12px; font-weight: 600; color: var(--warn-text); border: 1px solid var(--warn); border-radius: 999px; padding: 1px 9px; }
-  .ds-badge[hidden] { display: none; }
+  /* header menus */
+  [popover] { margin: 0; inset: auto; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); box-shadow: 0 8px 24px rgb(10 14 20 / .16); }
+  .menu { min-width: 220px; }
+  .menu p { padding: 4px 10px 6px; max-width: 240px; }
+  .menu button { display: block; width: 100%; min-height: 32px; padding: 5px 10px; border: 0; border-radius: 4px; background: none; text-align: start; cursor: pointer; }
+  .menu button:hover, .menu button:focus-visible { background: var(--soft); }
+  #filterPop { width: 280px; padding: 16px; }
+  #filterPop:popover-open { display: grid; gap: 12px; }
+  #filterPop label { display: grid; gap: 4px; font-size: var(--caption); color: var(--muted); }
+  select, input[type=number], input[type=time], input[type=text] { min-height: 32px; padding: 4px 8px; border: 1px solid var(--control); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: var(--body); }
+  #filterPop select { width: 100%; }
+
+  /* settings */
+  dialog { width: min(620px, calc(100% - 32px)); max-height: min(780px, calc(100dvh - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); overflow: hidden; }
+  dialog[open] { display: flex; }
+  dialog::backdrop { background: rgb(10 14 20 / .45); }
+  #form { display: flex; flex-direction: column; min-height: 0; width: 100%; }
+  .dlg-head { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  .dlg-body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; display: grid; gap: 32px; }
+  .dlg-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .dlg-foot p { flex: 1; color: var(--over); }
+  .group { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .group legend { padding: 0; font-size: var(--heading); font-weight: 600; margin-bottom: 4px; }
+  .set { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 6px 0; }
+  .set .what { flex: 1 1 200px; }
+  .set .what .caption { display: block; max-width: 44ch; }
+  .set .value { display: flex; align-items: center; gap: 8px; }
+  .set input[type=number] { width: 76px; text-align: end; }
+  .set .unit { width: 54px; color: var(--muted); }
+  .set.stack { display: grid; justify-content: stretch; gap: 6px; }
+  .set.stack input { width: 100%; }
+  .set input[type=checkbox] { width: 16px; height: 16px; margin: 0; accent-color: var(--data); }
+  .days { display: flex; flex-wrap: wrap; gap: 4px; }
+  .days label { position: relative; cursor: pointer; }
+  .days input { position: absolute; inset: 0; opacity: 0; width: 100% !important; height: 100% !important; cursor: pointer; }
+  .days span { display: block; padding: 5px 9px; border: 1px solid var(--control); border-radius: 6px; color: var(--muted); }
+  .days input:checked + span { background: var(--data); border-color: var(--data); color: var(--on-data); font-weight: 600; }
+  .days input:focus-visible + span { outline: 2px solid var(--data); outline-offset: 2px; }
 
   /* chat panel */
-  body.chat-open { margin-right: var(--chat-w); }
-  .chat { position: fixed; top: 0; right: 0; bottom: 0; width: var(--chat-w); z-index: 20; display: flex; flex-direction: column;
-          background: var(--panel); border-left: 1px solid var(--line); box-shadow: -6px 0 24px rgba(0, 0, 0, .08); }
-  .chat[hidden] { display: none; }
-  .chat-grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: ew-resize; }
-  .chat-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .chat-head b { flex: 1; }
-  .chat-head .btn { padding: 3px 8px; }
-  .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { overflow-wrap: anywhere; }
-  .msg.user { align-self: flex-end; max-width: 85%; background: color-mix(in srgb, var(--data) 14%, transparent); border-radius: 10px; padding: 6px 10px; white-space: pre-wrap; }
+  body.chat-open { margin-inline-end: var(--chat-w); }
+  .chat { position: fixed; inset-block: 0; right: 0; width: min(var(--chat-w), 100%); z-index: 20; display: flex; flex-direction: column; background: var(--bg); border-left: 1px solid var(--line); }
+  .chat-grip { position: absolute; left: -5px; inset-block: 0; width: 10px; cursor: ew-resize; }
+  .chat-grip:hover { background: var(--line); }
+  .chat-head { display: flex; align-items: center; gap: 4px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); }
+  .chat-head h2 { flex: 1; }
+  .chat-log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
+  .msg.user { align-self: flex-end; max-width: 85%; background: var(--soft); border-radius: 8px; padding: 6px 12px; white-space: pre-wrap; }
   .msg.bot > :first-child { margin-top: 0; } .msg.bot > :last-child { margin-bottom: 0; }
   .msg.bot p, .msg.bot ul, .msg.bot ol, .msg.bot pre, .msg.bot table { margin: 0 0 8px; }
-  .msg.bot ul, .msg.bot ol { padding-left: 20px; }
-  .msg.bot h3 { font-size: 14px; margin: 10px 0 4px; }
-  .msg.bot code { font: 12px ui-monospace, Menlo, monospace; background: var(--grid); border-radius: 4px; padding: 1px 4px; }
-  .msg.bot pre { background: var(--grid); border-radius: 6px; padding: 8px; overflow-x: auto; }
+  .msg.bot ul { list-style: disc; }
+  .msg.bot ul, .msg.bot ol { padding-inline-start: 20px; }
+  .msg.bot h3 { font-size: var(--body); margin: 12px 0 4px; }
+  .msg.bot code { font: 12px ui-monospace, Menlo, monospace; background: var(--soft); border-radius: 4px; padding: 1px 4px; }
+  .msg.bot pre { background: var(--soft); border-radius: 6px; padding: 8px; overflow-x: auto; }
   .msg.bot pre code { background: none; padding: 0; }
-  .msg.bot table { font-size: 13px; display: block; overflow-x: auto; }
-  .msg.bot td { padding: 3px 10px 3px 0; border-bottom: 1px solid var(--grid); }
+  .msg.bot table { font-size: var(--caption); display: block; overflow-x: auto; border-collapse: collapse; }
+  .msg.bot td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); }
   .msg.bot td:not(:last-child) { white-space: nowrap; }
-  .msg.bot a { color: var(--data); }
-  .msg.err { color: var(--over-text); }
-  .chat-tool { font-size: 12px; color: var(--muted); }
-  .chat-hints { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-  .chat-in { border-top: 1px solid var(--line); padding: 10px 12px; display: flex; gap: 8px; align-items: flex-end; }
-  /* Clawd, the Claude Code mascot: blinks and glances around; hops while Claude answers. */
-  .clawd { width: 100%; height: 100%; display: block; overflow: visible; }
-  .clawd .eyes { animation: glance 7s steps(1) infinite; }
-  .clawd .eyes rect { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4.2s infinite; }
-  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95%, 97% { transform: scaleY(.1); } }
-  @keyframes glance { 0%, 55%, 85%, 100% { transform: none; } 60% { transform: translateX(-8px); } 72% { transform: translateX(8px); } }
+  .msg.err { color: var(--over); }
+  .chat-tool { font-size: var(--caption); color: var(--muted); }
+  .asks { margin: 4px -10px 0; }
+  .asks button { display: block; width: 100%; min-height: 34px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--data); text-align: start; cursor: pointer; }
+  .asks button:hover { background: var(--soft); }
+  .chat-in { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 8px; align-items: flex-end; }
+  /* Clawd, the Claude Code mascot, hops while Claude answers. */
+  .clawd { display: block; overflow: visible; }
   .busy .clawd .hop { animation: hop .5s steps(1) infinite; }
   @keyframes hop { 0%, 100% { transform: none; } 50% { transform: translateY(-8px); } }
-  @media (prefers-reduced-motion: reduce) { .clawd *, .busy .clawd .hop { animation: none !important; } }
-  .chat-fab { position: fixed; right: 22px; bottom: 22px; z-index: 19; width: 56px; height: 56px; padding: 11px 10px; border-radius: 50%; cursor: pointer;
-              border: 1px solid var(--line); background: var(--panel); box-shadow: 0 6px 20px rgba(0, 0, 0, .18); transition: transform .15s; }
-  .chat-fab:hover { transform: scale(1.07); }
-  .chat-fab[hidden] { display: none; }
-  .chat-head .clawd { width: 24px; height: 20px; flex: none; }
+  @media (prefers-reduced-motion: reduce) { .busy .clawd .hop { animation: none; } }
+  .btn .clawd, .chat-head .clawd { width: 22px; height: 16px; flex: none; }
   .chat-thinking { width: 32px; height: 24px; }
-  .chat-in textarea { flex: 1; min-height: 38px; max-height: 40vh; resize: none; }
+
+  @container page (max-width: 720px) {
+    .wrap { padding-inline: 16px; }
+    .bar .end { margin-inline-start: 0; width: 100%; }
+    .bar .end .push { margin-inline-start: auto; }
+    main { padding-top: 24px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; }
+    .hero { display: grid; gap: 16px; }
+    .hero .aside { align-items: stretch; padding-top: 0; }
+    .hero .aside .btn { justify-self: start; align-self: flex-start; }
+  }
 </style>
 </head>
 <body>
-<header class="toolbar">
-  <div class="toolbar-in">
-    <span class="brand">Work tracker</span>
-    <span class="ds-badge" id="dsBadge" hidden title="The dashboard and Ask Claude are showing generated sample data. Your activity is still recorded into your own data.">Sample data</span>
-    <div class="seg" id="ranges" role="group" aria-label="Time range">
-      <button data-r="today">Today</button>
-      <button data-r="yesterday">Yesterday</button>
-      <button data-r="week">This week</button>
-      <button data-r="lastweek">Last week</button>
-      <button data-r="30d">30 days</button>
+<div class="page">
+<header>
+  <div class="wrap bar">
+    <div class="views" id="views" role="group" aria-label="Period">
+      <button data-v="day">Day</button>
+      <button data-v="week">Week</button>
+      <button data-v="30d">30 days</button>
     </div>
-    <div class="step">
-      <button id="prev" aria-label="Previous period">&lsaquo;</button>
-      <span class="range-label" id="rangeLabel"></span>
-      <button id="next" aria-label="Next period">&rsaquo;</button>
+    <button class="btn plain icon" id="prev" aria-label="Previous (left arrow key)" title="Previous (←)"><svg class="icon-line" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="btn plain icon" id="next" aria-label="Next (right arrow key)" title="Next (→)"><svg class="icon-line" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+    <h1 id="rangeLabel">Loading</h1>
+    <button class="btn" id="now" hidden>Today</button>
+    <div class="end">
+      <span id="personal"><button class="btn plain" popovertarget="personalPop">Personal time</button></span>
+      <button class="btn plain" id="filterBtn" popovertarget="filterPop">Filter</button>
+      <button class="btn plain with-icon push" id="chatBtn" aria-expanded="false"><svg class="clawd" viewBox="8 48 152 96" shape-rendering="crispEdges" aria-hidden="true"><g class="hop"><path fill="#d77757" d="M32 56h104v64h-104zM16 88h16v16h-16zM136 88h16v16h-16zM32 120h8v16h-8zM48 120h8v16h-8zM112 120h8v16h-8zM128 120h8v16h-8z"/><path fill="#141414" d="M56 72h8v16h-8zM104 72h8v16h-8z"/></g></svg>Ask Claude</button>
+      <button class="btn plain icon" id="moreBtn" popovertarget="morePop" aria-label="More" title="More"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button>
     </div>
-    <div class="filters">
-      <label>App <select id="fApp"></select></label>
-      <label>Website <select id="fDomain"></select></label>
-      <label>Hours <select id="fScope">
-        <option value="all">All hours</option>
-        <option value="in">Work hours</option>
-        <option value="after">After hours</option>
-      </select></label>
-      <label><input type="checkbox" id="cmp" checked> Compare to previous</label>
-    </div>
-    <span class="spacer"></span>
-    <span class="updated"><span class="pulse" id="pulse"></span><span id="updated">Loading</span></span>
-    <button class="btn" id="refresh">Refresh</button>
-    <button class="btn" id="export">Export CSV</button>
-    <span class="personal" id="personal"></span>
-    <button class="btn" id="settings">Goals &amp; settings</button>
   </div>
+  <div class="wrap" id="banner" role="alert" hidden><div class="notice bad"><span id="bannerText"></span><button class="btn" id="retry">Try again</button></div></div>
 </header>
 
-<main id="main">
-  <div class="banner" id="banner" hidden></div>
+<div popover id="personalPop" class="menu"></div>
+<div popover id="filterPop">
+  <label>App <select id="fApp"></select></label>
+  <label>Website <select id="fDomain"></select></label>
+  <label>Hours <select id="fScope">
+    <option value="all">All hours</option>
+    <option value="in">Work hours</option>
+    <option value="after">After hours</option>
+  </select></label>
+</div>
+<div popover id="morePop" class="menu">
+  <button id="settings">Goals &amp; settings</button>
+  <button id="export">Export CSV</button>
+  <button id="sample">Show sample data</button>
+</div>
 
-  <section class="panel s12" aria-labelledby="tlTitle">
-    <div class="ph"><h2 id="tlTitle">Day timeline</h2><span class="sub" id="tlSub"></span>
-      <span class="tl-zoom"><span class="sub" id="tlZoom"></span>
-        <button class="btn" id="tlReset">Reset zoom</button></span></div>
+<main class="wrap loading" id="main">
+  <div class="skeleton" aria-hidden="true"><div style="height:96px;width:260px"></div><div style="height:122px"></div><div style="height:260px;width:64%"></div></div>
+  <div class="notice" id="sampleNote" hidden><span id="sampleText"></span><button class="btn" id="sampleOff">Show my data</button></div>
+  <div class="filters-on" id="filtersOn" hidden></div>
+
+  <section class="hero" aria-label="Summary"><div id="hero"></div><div class="aside"><div id="dayAct"></div><dl class="stats" id="stats"></dl></div></section>
+
+  <section id="tlSec" aria-label="Day timeline">
     <div class="ribbon" id="ribbon"></div>
-    <div class="legend" id="tlLegend"></div>
+    <div class="tl-foot"><div class="legend" id="tlLegend"></div>
+      <span class="caption" id="tlHint">Drag across the timeline to zoom in</span>
+      <button class="btn" id="tlReset" hidden>Show the whole day</button></div>
   </section>
 
-  <section class="panel kpis s12" id="kpis" aria-label="Key figures"></section>
-
-  <section class="panel s8">
-    <div class="ph"><h2>Active time per day</h2><span class="sub" id="dailySub"></span></div>
-    <div class="chart" id="daily"></div>
-    <div class="legend">
-      <span><i style="background:var(--data)"></i>Work hours</span>
-      <span><i style="background:var(--after)"></i>After hours</span>
-      <span><i class="line" style="color:var(--ok)"></i>Daily target</span>
-      <span><i class="line" style="color:var(--over)"></i>Daily limit</span>
+  <div class="cols" id="cols">
+    <aside id="side" aria-label="To-dos"></aside>
+    <div class="main-col">
+      <section>
+        <div class="head"><h2 id="dailyTitle"></h2><span class="quiet" id="dailySub"></span></div>
+        <div class="chart" id="daily"></div>
+        <div class="legend" id="dailyLegend"></div>
+      </section>
+      <div class="two">
+        <section><div class="head"><h2>Apps</h2></div><div class="usage" id="apps"></div></section>
+        <section><div class="head"><h2>Websites</h2></div><div class="usage" id="domains"></div></section>
+      </div>
+      <section id="heatSec">
+        <div class="head"><h2>When you work</h2></div>
+        <div class="heat" id="heat"></div>
+      </section>
+      <details id="alertsBox"><summary>Alerts<span id="alertsCount"></span></summary><ul class="alerts" id="alerts"></ul></details>
     </div>
-  </section>
-
-  <section class="panel s4" id="week" aria-label="Weekly pace"></section>
-
-  <section class="panel s6"><div class="ph"><h2>Applications</h2><span class="sub">Click a row to filter</span></div><div id="apps"></div></section>
-  <section class="panel s6"><div class="ph"><h2>Websites</h2><span class="sub">Browser tabs in front</span></div><div id="domains"></div></section>
-
-  <section class="panel s8" id="heatPanel">
-    <div class="ph"><h2>When you work</h2><span class="sub">Weekday by hour. Pink marks after-hours slots.</span></div>
-    <div class="heat" id="heat"></div>
-  </section>
-
-  <section class="panel s4" id="side"></section>
-
-  <section class="panel s8" id="alertsPanel" aria-labelledby="alertsTitle"><div class="ph"><h2 id="alertsTitle">Alerts</h2></div><ul class="alerts" id="alerts"></ul></section>
-
-  <footer class="ds-footer s12">
-    <span class="sub">Data</span>
-    <div class="seg" id="dsSeg" role="group" aria-label="Dataset">
-      <button data-ds="real">Your data</button>
-      <button data-ds="mock">Sample data</button>
-    </div>
-    <span class="sub" id="dsHint"></span>
-  </footer>
+  </div>
 </main>
-
-<button class="chat-fab" id="chatBtn" aria-expanded="false" aria-label="Ask Claude" title="Ask Claude about your time and notes"><svg class="clawd" viewBox="8 40 152 104" shape-rendering="crispEdges" aria-hidden="true"><g class="hop"><path fill="#d77757" d="M32 56h104v64h-104zM16 88h16v16h-16zM136 88h16v16h-16zM32 120h8v16h-8zM48 120h8v16h-8zM112 120h8v16h-8zM128 120h8v16h-8z"/><g class="eyes"><rect x="56" y="72" width="8" height="16" fill="#141414"/><rect x="104" y="72" width="8" height="16" fill="#141414"/></g></g></svg></button>
+</div>
 
 <aside class="chat" id="chat" aria-label="Ask Claude" hidden>
   <div class="chat-grip" id="chatGrip" title="Drag to resize"></div>
   <div class="chat-head">
-    <svg class="clawd" viewBox="8 40 152 104" shape-rendering="crispEdges" aria-hidden="true"><g class="hop"><path fill="#d77757" d="M32 56h104v64h-104zM16 88h16v16h-16zM136 88h16v16h-16zM32 120h8v16h-8zM48 120h8v16h-8zM112 120h8v16h-8zM128 120h8v16h-8z"/><g class="eyes"><rect x="56" y="72" width="8" height="16" fill="#141414"/><rect x="104" y="72" width="8" height="16" fill="#141414"/></g></g></svg><b>Ask Claude</b>
-    <button class="btn" id="chatNew" title="Start a new conversation">New</button>
-    <button class="btn" id="chatWide" title="Wider / narrower">&#x2194;</button>
-    <button class="btn" id="chatClose" aria-label="Close">&times;</button>
+    <h2>Ask Claude</h2>
+    <button class="btn plain" id="chatNew">New chat</button>
+    <button class="btn plain icon" id="chatWide" aria-label="Switch between wide and narrow" title="Switch between wide and narrow"><svg class="icon-line" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 5 2 8l3 3M11 5l3 3-3 3M2 8h12"/></svg></button>
+    <button class="btn plain icon" id="chatClose" aria-label="Close" title="Close"><svg class="icon-line" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
   </div>
   <div class="chat-log" id="chatLog" aria-live="polite"></div>
   <form class="chat-in" id="chatForm">
-    <textarea id="chatInput" rows="1" placeholder="Ask about your time, focus or to-dos (Enter to send, Shift+Enter for a new line)" aria-label="Message"></textarea>
+    <textarea id="chatInput" dir="auto" rows="1" placeholder="Ask about your time or to-dos" aria-label="Message"></textarea>
     <button class="btn primary" id="chatSend">Send</button>
   </form>
 </aside>
 
-<dialog id="dlg">
+<dialog id="dlg" aria-labelledby="dlgTitle">
   <form method="dialog" id="form">
-    <h2>Goals &amp; settings</h2>
-    <fieldset>
-      <legend>Goals (active hours)</legend>
-      <div class="f"><label for="gDT">Daily target</label><input type="number" id="gDT" step="0.25" min="0" max="24"></div>
-      <div class="f"><label for="gDC">Daily limit</label><input type="number" id="gDC" step="0.25" min="0" max="24"></div>
-      <div class="f"><label for="gWT">Weekly target</label><input type="number" id="gWT" step="0.5" min="0" max="168"></div>
-      <div class="f"><label for="gWC">Weekly limit</label><input type="number" id="gWC" step="0.5" min="0" max="168"></div>
-      <p class="hint">WHO and ILO link regular weeks of 55 hours or more to higher stroke and heart-disease risk. Tracked active time is lower than time at the desk, so set limits well below that line.</p>
-    </fieldset>
-    <fieldset>
-      <legend>Work window</legend>
-      <div class="f"><label for="wS">Start</label><input type="time" id="wS"></div>
-      <div class="f"><label for="wE">End</label><input type="time" id="wE"></div>
-      <div class="f full"><label>Work days</label><div class="days" id="wD"></div></div>
-      <div class="f"><label for="wkS">Week starts on</label><select id="wkS"></select></div>
-      <div class="f"><label for="dSH">Day starts at</label><select id="dSH"></select></div>
-      <div class="f"><label for="tlM">Timeline: join stretches when the break is under (minutes)</label><input type="number" id="tlM" min="0" max="120"></div>
-      <p class="hint">Activity outside this window, on other days, or after you close the day counts as after hours. Activity before the day start counts toward the previous day.</p>
-    </fieldset>
-    <fieldset>
-      <legend>Tracking off</legend>
-      <div class="f"><label for="offF">Every day from</label><input type="time" id="offF"></div>
-      <div class="f"><label for="offT">Until</label><input type="time" id="offT"></div>
-      <p class="hint">Nothing is recorded and no alerts fire in this range; tracking resumes by itself at the end. It can cross midnight. Clear both to always track.</p>
-    </fieldset>
-    <fieldset>
-      <legend>Alerts</legend>
-      <div class="f full"><label for="plan">Your shutdown plan (finishes the sentence "If it's the end of the day, then I will...")</label><input type="text" id="plan" maxlength="200"></div>
-      <div class="f"><label for="brk">Break reminder after (minutes)</label><input type="number" id="brk" min="10" max="480" step="5"></div>
-      <div class="f"><label for="idl">Count as away after (minutes idle)</label><input type="number" id="idl" min="1" max="60"></div>
-      <div class="f"><label for="early">No after-hours alerts for early starts from</label><input type="time" id="early"></div>
-      <p class="hint">On work days, working between this time and your work start doesn't trigger after-hours alerts; it still counts as after hours. Clear it to always alert.</p>
-      <div class="checks">
-        <label><input type="checkbox" id="aOn"> Alerts on</label>
-      </div>
-      <div class="f"><label for="rSty">Routine alerts (heads-ups, breaks)</label><select id="rSty"></select></div>
-      <div class="f"><label for="iSty">Important alerts (limits, personal time over)</label><select id="iSty"></select></div>
-      <div class="f full"><div class="row-actions" style="margin-top:0">
-        <button class="btn" type="button" id="testR">Preview routine</button>
-        <button class="btn" type="button" id="testI">Preview important</button>
-      </div></div>
-      <p class="hint">The end-of-day prompt always uses a system dialog, since it asks you to type tomorrow's to-dos, unless important alerts are set to Notification.</p>
-    </fieldset>
-    <div class="dlg-actions">
-      <button class="btn" value="cancel" id="dCancel">Cancel</button>
+    <div class="dlg-head"><h2 id="dlgTitle">Goals &amp; settings</h2></div>
+    <div class="dlg-body">
+      <fieldset class="group">
+        <legend>Goals</legend>
+        <div class="set"><label class="what" for="gDT">Daily target</label><div class="value"><input type="number" id="gDT" step="0.25" min="0" max="24"><span class="unit">hours</span></div></div>
+        <div class="set"><label class="what" for="gDC">Daily limit</label><div class="value"><input type="number" id="gDC" step="0.25" min="0" max="24"><span class="unit">hours</span></div></div>
+        <div class="set"><label class="what" for="gWT">Weekly target</label><div class="value"><input type="number" id="gWT" step="0.5" min="0" max="168"><span class="unit">hours</span></div></div>
+        <div class="set"><label class="what" for="gWC">Weekly limit<span class="caption">WHO and ILO link regular 55-hour weeks to stroke and heart disease. Active time runs lower than time at the desk, so stay well below that.</span></label><div class="value"><input type="number" id="gWC" step="0.5" min="0" max="168"><span class="unit">hours</span></div></div>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Work hours</legend>
+        <div class="set"><span class="what">Workday<span class="caption">Time outside it, on other days or after you close the day counts as after hours.</span></span><div class="value"><input type="time" id="wS" aria-label="Workday starts"> to <input type="time" id="wE" aria-label="Workday ends"></div></div>
+        <div class="set"><span class="what">Work days</span><div class="days" id="wD" role="group" aria-label="Work days"></div></div>
+        <div class="set"><label class="what" for="wkS">Week starts on</label><div class="value"><select id="wkS"></select></div></div>
+        <div class="set"><label class="what" for="dSH">Day starts at<span class="caption">Anything earlier counts toward the previous day.</span></label><div class="value"><select id="dSH"></select></div></div>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Tracking</legend>
+        <div class="set"><span class="what">Don't track between<span class="caption">Nothing is recorded and no alerts appear. Leave both empty to always track.</span></span><div class="value"><input type="time" id="offF" aria-label="Tracking off from"> and <input type="time" id="offT" aria-label="Tracking off until"></div></div>
+        <div class="set"><label class="what" for="idl">Count as away after</label><div class="value"><input type="number" id="idl" min="1" max="60"><span class="unit">minutes</span></div></div>
+        <div class="set"><label class="what" for="tlM">Hide timeline breaks shorter than</label><div class="value"><input type="number" id="tlM" min="0" max="120"><span class="unit">minutes</span></div></div>
+      </fieldset>
+      <fieldset class="group">
+        <legend>Alerts</legend>
+        <div class="set"><label class="what" for="aOn">Show alerts</label><div class="value"><input type="checkbox" id="aOn"></div></div>
+        <div class="set"><label class="what" for="brk">Break reminder after</label><div class="value"><input type="number" id="brk" min="10" max="480" step="5"><span class="unit">minutes</span></div></div>
+        <div class="set"><label class="what" for="early">Allow early starts from<span class="caption">No after-hours alerts between this time and the start of your workday. Clear it to always alert.</span></label><div class="value"><input type="time" id="early"></div></div>
+        <div class="set"><label class="what" for="rSty">Reminders appear as</label><div class="value"><select id="rSty"></select><button class="btn" type="button" id="testR" aria-label="Preview reminders">Preview</button></div></div>
+        <div class="set"><label class="what" for="iSty">Limits and personal time appear as<span class="caption">The end-of-day prompt is always a dialog, unless you pick Notification here.</span></label><div class="value"><select id="iSty"></select><button class="btn" type="button" id="testI" aria-label="Preview limits">Preview</button></div></div>
+        <div class="set stack"><label for="plan">If it's the end of the day, then I will</label><input type="text" id="plan" maxlength="200" dir="auto"></div>
+      </fieldset>
+    </div>
+    <div class="dlg-foot">
+      <p id="dErr" role="alert"></p>
+      <button class="btn" type="button" id="dCancel">Cancel</button>
       <button class="btn primary" value="save" id="dSave">Save</button>
     </div>
   </form>
@@ -422,8 +417,9 @@ const s = (tag, props = {}, ...kids) => {
 /* ---------- formatting & dates ---------- */
 const pad = n => String(n).padStart(2, "0");
 const dur = secs => { const m = Math.round(secs / 60), hh = Math.floor(m / 60); return hh ? `${hh}h ${pad(m % 60)}m` : `${m}m`; };
-const hrs = v => (Math.round(v * 10) / 10) + "h";
-const clock = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+/* A goal: whole hours without the minutes. */
+const goalText = secs => Math.round(secs / 60) % 60 ? dur(secs) : `${Math.round(secs / 3600)}h`;
+const clock = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const fmtDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const toDate = k => new Date(k + "T12:00:00");
 const addDays = (k, n) => { const d = toDate(k); d.setDate(d.getDate() + n); return fmtDate(d); };
@@ -434,39 +430,39 @@ const weekStartOf = k => { const d = toDate(k); d.setDate(d.getDate() - ((d.getD
 const dayName = (k, o = { weekday: "short", month: "short", day: "numeric" }) => toDate(k).toLocaleDateString([], o);
 const diffDays = (a, b) => Math.round((toDate(b) - toDate(a)) / 86400000);
 
-/* ---------- state ---------- */
-const state = { range: "today", from: null, to: null, app: "", domain: "", scope: "all", compare: true };
-let data = null, todayKey = null, weekStart = 0, timer = null, loadSeq = 0;
+/* ---------- state ----------
+   view is the period shown; at is a day inside it, or null for the current one. */
+const state = { view: "day", at: null, app: "", domain: "", scope: "all" };
+let data = null, todayKey = null, weekStart = 0, timer = null, loadSeq = 0, loadedAt = null;
+
+const readFold = key => { try { return localStorage.getItem("wt-" + key) === "1"; } catch { return false; } };
+const saveFold = (key, on) => { try { localStorage.setItem("wt-" + key, on ? "1" : "0"); } catch { /* storage blocked: the fold just isn't remembered */ } };
 
 function saveHash() {
   const p = new URLSearchParams();
-  p.set("r", state.range);
-  if (state.range === "custom") { p.set("from", state.from); p.set("to", state.to); }
+  p.set("r", state.view);
+  if (state.at) p.set("at", state.at);
   if (state.app) p.set("app", state.app);
   if (state.domain) p.set("domain", state.domain);
   if (state.scope !== "all") p.set("scope", state.scope);
-  if (!state.compare) p.set("cmp", "0");
   history.replaceState(null, "", "#" + p.toString());
 }
 function readHash() {
-  const p = new URLSearchParams(location.hash.slice(1));
-  if (p.get("r")) state.range = p.get("r");
-  if (state.range === "custom") { state.from = p.get("from"); state.to = p.get("to"); if (!state.from || !state.to) state.range = "today"; }
+  const p = new URLSearchParams(location.hash.slice(1)), day = /^\d{4}-\d\d-\d\d$/;
+  if (["day", "week", "30d"].includes(p.get("r"))) state.view = p.get("r");
+  // Links saved before the day / week / 30 days views named a start and an end day.
+  else if (p.get("r") === "custom" && day.test(p.get("to"))) { state.view = p.get("from") === p.get("to") ? "day" : "week"; state.at = p.get("to"); }
+  if (day.test(p.get("at"))) state.at = p.get("at");
   state.app = p.get("app") || ""; state.domain = p.get("domain") || "";
-  state.scope = p.get("scope") || "all"; state.compare = p.get("cmp") !== "0";
+  state.scope = ["in", "after"].includes(p.get("scope")) ? p.get("scope") : "all";
 }
 
-const RELATIVE_RANGES = ["today", "yesterday", "week", "lastweek", "30d"];
 function currentRange() {
-  const t = todayKey;
-  switch (state.range) {
-    case "today": return [t, t];
-    case "yesterday": return [addDays(t, -1), addDays(t, -1)];
-    case "week": return [weekStartOf(t), t];
-    case "lastweek": { const m = addDays(weekStartOf(t), -7); return [m, addDays(m, 6)]; }
-    case "30d": return [addDays(t, -29), t];
-    default: return [state.from, state.to];
-  }
+  const at = state.at && state.at < todayKey ? state.at : todayKey;
+  if (state.view === "day") return [at, at];
+  if (state.view === "30d") return [addDays(at, -29), at];
+  const from = weekStartOf(at), end = addDays(from, 6);
+  return [from, end < todayKey ? end : todayKey];
 }
 
 async function api(params) {
@@ -475,25 +471,24 @@ async function api(params) {
   return r.json();
 }
 
-const DATASET_HINTS = {
-  real: "",
-  mock: "Showing generated sample data: the dashboard, to-dos and Ask Claude all use it. Your activity is still recorded into your own data.",
-};
-
+/* ---------- sample data ---------- */
 function renderDataset(name) {
-  document.querySelectorAll("#dsSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ds === name)));
-  $("dsBadge").hidden = name !== "mock";
-  $("dsHint").textContent = DATASET_HINTS[name];
+  $("sampleNote").hidden = name !== "mock";
+  $("sampleText").textContent = "You're looking at sample data. Your own activity is still being recorded.";
+  $("sampleOff").hidden = false;
+  $("sample").hidden = name === "mock";
   useChatFor(name);
 }
 
 async function switchDataset(name) {
-  if (data && data.dataset === name) return;
-  $("dsHint").textContent = name === "mock" ? "Loading sample data (generated on first use)…" : "";
-  try {
-    await post("/api/dataset", { name });
-  } catch {
-    $("dsHint").textContent = "Couldn't switch datasets; see data/logs/worktracker.log.";
+  if (name === "mock") {
+    $("sampleNote").hidden = false; $("sampleOff").hidden = true;
+    $("sampleText").textContent = "Loading sample data";
+  }
+  try { await post("/api/dataset", { name }); }
+  catch {
+    $("sampleNote").hidden = false; $("sampleOff").hidden = true;
+    $("sampleText").textContent = "Couldn't switch the data. The reason is in data/logs/worktracker.log.";
     return;
   }
   load();
@@ -513,65 +508,180 @@ async function load() {
     weekStart = d.settings.week_starts_on;
     if (d.today !== todayKey) {
       todayKey = d.today;   // the logical day rolled over while the page was open
-      if (RELATIVE_RANGES.includes(state.range)) return load();
+      if (!state.at) return load();
     }
     data = d;
+    loadedAt = Date.now() / 1000;
     $("banner").hidden = true;
+    $("main").classList.remove("loading");
     renderDataset(d.dataset);
     render(d);
-    $("updated").textContent = "Updated " + new Date().toLocaleTimeString();
-    $("pulse").classList.toggle("live", d.to === d.today);
     if (d.to === d.today) timer = setTimeout(() => { if (!document.hidden) load(); else timer = setTimeout(load, 30000); }, 30000);
   } catch (e) {
+    if (seq !== loadSeq) return;
+    console.error(e);
     $("banner").hidden = false;
-    $("banner").textContent = "Can't reach the tracker. Check that the agent is running, then refresh.";
-    $("pulse").classList.remove("live");
+    $("bannerText").textContent = loadedAt ? `Can't reach the tracker. These numbers are from ${clock(loadedAt)}.`
+      : "Can't reach the tracker. Run ./install.sh in its folder to start it.";
+    timer = setTimeout(load, 30000);
   }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && data && data.to === data.today) load(); });
 
-/* ---------- status helpers ---------- */
-const chip = (cls, text) => h("span", { class: "chip " + cls, text });
-const workdaysIn = daily => daily.filter(x => x.in_range && x.workday).length;
-const pct = (cur, prev) => prev > 0 ? Math.round((cur - prev) / prev * 100) : null;
-function delta(cur, prev, worse) {
-  if (!state.compare) return h("div", { class: "d" });
-  const p = pct(cur, prev);
-  if (p === null) return h("div", { class: "d", text: "No previous data" });
-  const arrow = p > 0 ? "\u25B2" : p < 0 ? "\u25BC" : "\u2013";
-  return h("div", { class: "d" + (worse && p > 0 ? " bad" : ""), text: `${arrow} ${Math.abs(p)}% vs previous` });
-}
-
 /* ---------- render ---------- */
 function render(d) {
+  const day = state.view === "day";
   renderToolbar(d);
-  renderRibbon(d);
-  renderKpis(d);
+  renderHero(d);
+  // Sessions carry no app or site, so a filtered view has no honest timeline to show.
+  const timeline = day && !isFiltered();
+  $("tlSec").hidden = !timeline;
+  if (timeline) renderRibbon(d);
+  renderStats(d);
   renderDaily(d);
-  renderWeek(d);
-  renderTable($("apps"), d.by_app, d, "app");
-  renderTable($("domains"), d.by_domain, d, "domain");
-  renderHeat(d);
+  renderUsage($("apps"), d.by_app, d, "app");
+  renderUsage($("domains"), d.by_domain, d, "domain");
+  $("heatSec").hidden = day;
+  if (!day) renderHeat(d);
   renderSide(d);
+  renderAlerts(d);
   renderPersonal();
 }
 
+const isFiltered = () => !!(state.app || state.domain || state.scope !== "all");
+const shortDay = k => dayName(k, { month: "short", day: "numeric" });
+
+function rangeLabel(d) {
+  if (state.view === "day") return d.from === d.today ? `Today, ${dayName(d.from)}` : dayName(d.from);
+  return `${shortDay(d.from)} to ${shortDay(state.view === "week" ? addDays(d.from, 6) : d.to)}`;
+}
+
 function renderToolbar(d) {
-  document.querySelectorAll("#ranges button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === state.range)));
-  const same = d.from === d.to;
-  $("rangeLabel").textContent = same ? (d.from === d.today ? "Today" : dayName(d.from)) : `${dayName(d.from)} \u2013 ${dayName(d.to)}`;
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === state.view)));
+  $("rangeLabel").textContent = rangeLabel(d);
   $("next").disabled = d.to >= d.today;
+  $("now").hidden = d.to >= d.today;
+  $("now").textContent = { day: "Today", week: "This week", "30d": "Last 30 days" }[state.view];
   const fill = (sel, opts, cur, all) => {
     sel.replaceChildren(h("option", { value: "", text: all }));
     const list = cur && !opts.includes(cur) ? [cur, ...opts] : opts;
     list.forEach(o => sel.append(h("option", { value: o, text: o })));
-    sel.value = cur; sel.classList.toggle("on", !!cur);
+    sel.value = cur;
   };
-  fill($("fApp"), d.filters.apps, state.app, "All apps");
-  fill($("fDomain"), d.filters.domains, state.domain, "All sites");
-  $("fScope").value = state.scope; $("fScope").classList.toggle("on", state.scope !== "all");
-  $("cmp").checked = state.compare;
+  // Rebuilding an open select would close it under the user.
+  if (!$("filterPop").matches(":popover-open")) {
+    fill($("fApp"), d.filters.apps, state.app, "All apps");
+    fill($("fDomain"), d.filters.domains, state.domain, "All websites");
+  }
+  $("fScope").value = state.scope;
+  const off = (label, clear) => h("button", { class: "btn", "aria-label": `Remove filter: ${label}`, onclick: () => { clear(); load(); } },
+    label, crossIcon());
+  $("filtersOn").hidden = !isFiltered();
+  $("filtersOn").replaceChildren(h("span", { class: "quiet", text: "Only showing" }), ...[
+    state.app ? off(state.app, () => { state.app = ""; }) : null,
+    state.domain ? off(state.domain, () => { state.domain = ""; }) : null,
+    state.scope !== "all" ? off(state.scope === "in" ? "Work hours" : "After hours", () => { state.scope = "all"; }) : null,
+  ].filter(Boolean));
   saveHash();
+}
+
+function crossIcon() {
+  const svg = s("svg", { class: "icon-line", viewBox: "0 0 16 16", "aria-hidden": "true" }, s("path", { d: "m4 4 8 8M12 4l-8 8" }));
+  svg.style.cssText = "width:12px;height:12px;flex:none";
+  return svg;
+}
+
+/* The previous period, when comparing with it is fair: a week still in progress would be
+   compared with other weekdays, and a period from before tracking began is mostly empty. */
+function comparedTo(d) {
+  if (state.view === "week" && diffDays(d.from, d.to) < 6) return null;
+  if (!d.totals.prev_active || d.totals.prev_active < d.totals.active / 3) return null;
+  if (state.view === "day") return dayName(addDays(d.from, -1), { weekday: "long" });
+  return state.view === "week" ? "the week before" : "the 30 days before";
+}
+
+const versus = (actual, goal, what) => actual > goal ? `${dur(actual - goal)} over your ${goalText(goal)} ${what}` : null;
+
+function verdict(d) {
+  const g = d.settings.goals, secs = d.totals.active;
+  const against = (value, target, limit, open) => {
+    if (limit && versus(value, limit, "limit")) return [versus(value, limit, "limit"), true];
+    if (!target) return ["", false];
+    return [versus(value, target, "target") || `${dur(target - value)} ${open ? "left to" : "under"} your ${goalText(target)} target`, false];
+  };
+  if (state.view === "week") return against(secs, d.week.target, d.week.ceiling, d.to === d.today);
+  const target = g.daily_target_hours * 3600, limit = g.daily_ceiling_hours * 3600;
+  if (state.view === "day") {
+    if (!d.timeline.is_workday) return [secs ? "Not a work day, so all of it counts as after hours" : "Not a work day", false];
+    return against(secs, target, limit, d.to === d.today);
+  }
+  const worked = d.daily.filter(x => x.in_range && x.workday && x.in_secs + x.after_secs > 0);
+  if (!worked.length) return ["", false];
+  const mean = worked.reduce((sum, x) => sum + x.in_secs + x.after_secs, 0) / worked.length;
+  const [text, over] = against(mean, target, limit, false);
+  return [text.replace(/ (over|under) /, " a day $1 "), over];
+}
+
+function renderHero(d) {
+  const t = d.timeline, T = d.totals, filtered = isFiltered(), day = state.view === "day";
+  const [text, over] = filtered ? ["", false] : verdict(d);
+  const facts = [], line = (text, over) => h("p", { class: "day-end" + (over ? " over" : ""), text });
+  let dayEnd = null;
+  if (day && t.is_today && !filtered) {
+    if (t.closed_at) dayEnd = line(`You closed the day at ${clock(t.closed_at)}`);
+    else if (t.is_workday) dayEnd = t.now < t.we ? line(`Your workday ends at ${clock(t.we)}, in ${dur(t.we - t.now)}`)
+      : line(`Your workday ended at ${clock(t.we)}, ${dur(t.now - t.we)} ago`, T.active > 0);
+  }
+  if (state.view === "week" && !filtered && d.to === d.today) facts.push(paceText(d.week));
+  const daysOff = d.daily.filter(x => x.in_range && !x.workday).reduce((sum, x) => sum + x.in_secs + x.after_secs, 0);
+  const worked = d.daily.filter(x => x.in_range && x.workday && x.in_secs + x.after_secs > 0).length;
+  if (state.view === "30d" && !filtered && worked) facts.push(`${dur((T.active - daysOff) / worked)} on an average work day${daysOff >= 60 ? `, plus ${dur(daysOff)} on days off` : ""}.`);
+  const base = comparedTo(d);
+  if (base) {
+    const diff = T.active - T.prev_active;
+    facts.push(Math.abs(diff) < 60 ? `The same as ${base}.` : `${dur(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than ${base}.`);
+  }
+  $("hero").replaceChildren(...[
+      h("p", { class: "total" }, dur(T.active), h("span", { text: `${state.app || state.domain ? ` in ${[state.app, state.domain].filter(Boolean).join(", ")}` : " worked"}${d.to < d.today ? "" : { day: " today", week: " this week", "30d": "" }[state.view]}` })),
+      text ? h("p", { class: "verdict" + (over ? " over" : ""), text }) : null,
+      dayEnd,
+      ...facts.filter(Boolean).map(f => h("p", { class: "quiet", text: f }))].filter(Boolean));
+  $("dayAct").hidden = !(day && t.is_today);
+  $("dayAct").replaceChildren();
+  if (day && t.is_today) $("dayAct").append(t.closed_at
+      ? h("button", { class: "btn", text: "Reopen day", onclick: async () => { await post("/api/close", { reopen: true }); load(); } })
+      : h("button", { class: "btn primary", text: "Close the day", onclick: async () => { await post("/api/close", {}); load(); } }));
+}
+
+function paceText(w) {
+  if (!w.projection) return "";
+  const end = w.projection, note = w.ceiling && versus(end, w.ceiling, "limit");
+  return `On pace for ${dur(end)} by the end of the week${note ? `, ${note}` : ""}.`;
+}
+
+function renderStats(d) {
+  const filtered = isFiltered(), day = state.view === "day", t = d.timeline, S = d.sessions, out = [];
+  const add = (label, value) => out.push(h("div", {}, h("dt", { text: label }), h("dd", { text: value })));
+  if (state.scope === "all") add("After hours", dur(d.totals.after));
+  // Stretches, breaks and meetings belong to whole days, so a filter doesn't apply to them.
+  if (!filtered) {
+    if (day) {
+      // Counted from the blocks the timeline draws, so the two always agree.
+      const blocks = timelineBlocks(t, d.settings);
+      if (blocks.length) { add("Longest block", dur(Math.max(...blocks.map(([s0, e0]) => e0 - s0)))); add("Breaks", String(blocks.length - 1)); }
+      if (t.meetings.length) add("In meetings", dur(covered(t.meetings)));
+    } else { add("Longest without a pause", dur(S.longest)); add("Pauses a day", S.avg_breaks.toFixed(1)); }
+    if (!day && d.wrapped.of) add("Days under 15m after hours", `${d.wrapped.ok} of ${d.wrapped.of}`);
+  }
+  $("stats").hidden = !d.totals.active;
+  $("stats").replaceChildren(...out);
+}
+
+/* Total time covered by [start, end] spans that may overlap. */
+function covered(spans) {
+  let total = 0, reach = -Infinity;
+  [...spans].sort((p, q) => p[0] - q[0]).forEach(([s0, e0]) => { total += Math.max(0, e0 - Math.max(s0, reach)); reach = Math.max(reach, e0); });
+  return total;
 }
 
 /* ---------- day timeline: hover for details, drag / pinch / buttons to zoom ---------- */
@@ -607,127 +717,107 @@ function timelineBlocks(t, settings) {
   return blocks;
 }
 
-function renderRibbon(d) {
-  const t = d.timeline, g = d.settings;
-  tl.d = d;
-  $("tlTitle").textContent = `Day timeline \u00B7 ${dayName(t.day)}`;
-  drawRibbon();
+const legendItem = (color, text) => h("span", {}, h("i", { style: `background:${color}` }), text);
 
-  const blocks = timelineBlocks(t, g);
-  const parts = [];
-  if (blocks.length) parts.push(`Started ${clock(blocks[0][0])}`, `${blocks.length} stretch${blocks.length > 1 ? "es" : ""}`, `longest ${dur(Math.max(...blocks.map(bl => bl[1] - bl[0])))}`);
-  if (t.meetings.length) parts.push(`${t.meetings.length} meeting${t.meetings.length > 1 ? "s" : ""} (${dur(t.meetings.reduce((sum, [s0, e0]) => sum + e0 - s0, 0))})`);
-  let status = "";
-  if (t.is_today && t.is_workday) {
-    if (t.closed_at) status = `Day closed at ${clock(t.closed_at)}.`;
-    else if (t.now < t.we) status = `${dur(t.we - t.now)} until your workday ends at ${clock(t.we)}.`;
-    else status = `${dur(t.now - t.we)} past the end of your workday (${clock(t.we)}).`;
-  }
-  $("tlSub").textContent = [status, parts.join(", ")].filter(Boolean).join(" ") || "No activity recorded.";
+function renderRibbon(d) {
+  const t = d.timeline;
+  tl.d = d;
+  drawRibbon();
+  const lim = workLimits(t);
   $("tlLegend").replaceChildren(...[
-    h("span", {}, h("i", { style: "background:var(--data)" }), "Work hours"),
-    h("span", {}, h("i", { style: "background:var(--after)" }), "After hours"),
-    h("span", {}, h("i", { class: "line", style: "color:var(--warn)" }), `Wind-down (${g.alerts.wind_down_minutes_before_end} min before end)`),
-    t.personal.length ? h("span", {}, h("i", { style: "background:var(--muted);opacity:.45" }), "Personal time") : null,
-    t.meetings.length ? h("span", {}, h("i", { style: "background:var(--meet);height:5px" }), "Zoom meeting") : null,
-    h("span", {}, "Shaded band = your work window"),
-    h("span", {}, "Hover for details · drag or pinch to zoom (kept across days) · double-click to reset · ← → to change day"),
+    t.sessions.length ? legendItem("var(--data)", "Work hours") : null,
+    t.sessions.some(([s0, e0]) => s0 < lim[0] || e0 > lim[1]) ? legendItem("var(--after)", "After hours") : null,
+    t.meetings.length ? legendItem("var(--meet)", "Zoom meeting") : null,
+    t.personal.length ? legendItem("var(--control)", "Personal time") : null,
   ].filter(Boolean));
 }
 
 function drawRibbon() {
   const d = tl.d, t = d.timeline, g = d.settings, el = $("ribbon");
   const [a, b] = timelineRange();
-  const W = 1000, H = 124, barY = 40, barH = 30, axisY = 108;
+  const W = Math.max(280, el.clientWidth), H = 122, barY = 28, barH = 48, below = barY + barH, axisY = 118;
   const x = ts => Math.max(0, Math.min(W, (ts - a) / (b - a) * W));
   const lim = workLimits(t);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
     "aria-label": `Activity on ${dayName(t.day)}: ${t.sessions.length} stretches of work` });
-  svg.append(s("defs", {}, s("pattern", { id: "hatch", width: 7, height: 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
-    s("line", { x1: 0, y1: 0, x2: 0, y2: 7, stroke: "var(--line)", "stroke-width": 2 }))));
-  svg.append(s("rect", { x: 0, y: barY - 8, width: W, height: barH + 16, rx: 4, fill: "var(--zone-off)" }));
-  svg.append(s("rect", { x: 0, y: barY - 8, width: W, height: barH + 16, rx: 4, fill: "url(#hatch)" }));
-  if (lim[1] > lim[0] && lim[1] > a && lim[0] < b) svg.append(s("rect", { x: x(lim[0]), y: barY - 8, width: x(lim[1]) - x(lim[0]), height: barH + 16, fill: "var(--zone-in)" }));
+  svg.append(s("rect", { x: 0, y: barY, width: W, height: barH, rx: 4, fill: "var(--soft)" }));
+  if (lim[1] > lim[0] && lim[1] > a && lim[0] < b) svg.append(s("rect", { x: x(lim[0]), y: barY, width: x(lim[1]) - x(lim[0]), height: barH, fill: "var(--window)" }));
 
-  const step = TL_TICK_STEPS.find(st => (b - a) / st <= 12) || TL_TICK_STEPS[TL_TICK_STEPS.length - 1];
+  const step = TL_TICK_STEPS.find(st => (b - a) / st <= W / 64) || TL_TICK_STEPS[TL_TICK_STEPS.length - 1];
   const first = new Date(a * 1000); first.setMinutes(0, 0, 0);
   let tick = first.getTime() / 1000;
   while (tick < a) tick += step;
   for (; tick <= b; tick += step) {
-    svg.append(s("line", { x1: x(tick), x2: x(tick), y1: barY - 8, y2: barY + barH + 8, stroke: "var(--grid)", "stroke-width": 1 }));
-    const anchor = x(tick) < 30 ? "start" : x(tick) > W - 30 ? "end" : "middle";
-    svg.append(s("text", { x: x(tick), y: axisY, "text-anchor": anchor, text: step < 3600 ? clock(tick) : pad(new Date(tick * 1000).getHours()) }));
+    const anchor = x(tick) < 20 ? "start" : x(tick) > W - 20 ? "end" : "middle";
+    svg.append(s("text", { x: x(tick), y: axisY, "text-anchor": anchor, text: clock(tick) }));
   }
-  const seg = (s0, e0, color, extra = {}) => {
+  const seg = (s0, e0, color) => {
     s0 = Math.max(s0, a); e0 = Math.min(e0, b);
-    if (e0 > s0) svg.append(s("rect", { x: x(s0), y: barY, width: Math.max(2, x(e0) - x(s0)), height: barH, rx: 3, fill: color, ...extra }));
+    if (e0 > s0) svg.append(s("rect", { x: x(s0), y: barY, width: Math.max(2, x(e0) - x(s0)), height: barH, rx: 2, fill: color }));
   };
-  t.personal.forEach(([s0, e0]) => seg(s0, e0, "var(--muted)", { opacity: 0.45 }));
+  t.personal.forEach(([s0, e0]) => seg(s0, e0, "var(--control)"));
   t.meetings.forEach(([s0, e0]) => {
     s0 = Math.max(s0, a); e0 = Math.min(e0, b);
-    if (e0 > s0) svg.append(s("rect", { x: x(s0), y: barY + barH + 3, width: Math.max(2, x(e0) - x(s0)), height: 5, rx: 2, fill: "var(--meet)" }));
+    if (e0 > s0) svg.append(s("rect", { x: x(s0), y: below + 3, width: Math.max(2, x(e0) - x(s0)), height: 5, rx: 1, fill: "var(--meet)" }));
   });
-  const blocks = timelineBlocks(t, g);
-  blocks.forEach(([s0, e1]) => {
-    seg(Math.max(s0, lim[0]), Math.min(e1, lim[1]), "var(--data)");
-    seg(s0, Math.min(e1, lim[0]), "var(--after)");
-    seg(Math.max(s0, lim[1]), e1, "var(--after)");
-  });
-  // Durations of work blocks and the breaks between them: inside the span when the text
-  // fits, otherwise just below the bar, dropped if it would overlap the previous one there.
+  // A block that crosses the edge of the workday is drawn, and labelled, as two pieces.
+  const blocks = timelineBlocks(t, g), pieces = [];
+  blocks.forEach(([s0, e0]) => [
+    [s0, Math.min(e0, lim[0]), true], [Math.max(s0, lim[0]), Math.min(e0, lim[1]), false], [Math.max(s0, lim[1], lim[0]), e0, true],
+  ].forEach(([p0, p1, after]) => { if (p1 > p0) pieces.push([p0, p1, after]); }));
+  pieces.forEach(([p0, p1, after]) => seg(p0, p1, after ? "var(--after)" : "var(--data)"));
+
+  // Durations sit inside the span when they fit, otherwise below the bar, and are
+  // dropped where they would overlap the one before.
   let belowRight = -Infinity;
-  const spanLabel = (s0, e0, insideStyle, belowStyle) => {
-    if (e0 <= a || s0 >= b) return;
+  const spanLabel = (s0, e0, inside, outside) => {
+    if (e0 <= a || s0 >= b || e0 - s0 < 60) return;
     const x0 = x(Math.max(s0, a)), x1 = x(Math.min(e0, b)), cx = (x0 + x1) / 2;
     const text = dur(e0 - s0), w = text.length * LABEL_CHAR_PX;
-    if (x1 - x0 >= w + 8)
-      svg.append(s("text", { x: cx, y: barY + barH / 2 + 4, "text-anchor": "middle", text, style: insideStyle }));
-    else if (cx - w / 2 > belowRight + 4) {
-      svg.append(s("text", { x: cx, y: barY + barH + 21, "text-anchor": "middle", text, style: belowStyle }));
+    if (x1 - x0 >= w + 8) svg.append(s("text", { x: cx, y: barY + barH / 2 + 4, "text-anchor": "middle", text, style: inside }));
+    else if (cx - w / 2 > belowRight + 6) {
+      svg.append(s("text", { x: cx, y: below + 22, "text-anchor": "middle", text, style: outside }));
       belowRight = cx + w / 2;
     }
   };
-  blocks.forEach(([s0, e1], i) => {
-    if (i) spanLabel(blocks[i - 1][1], s0, "fill:var(--muted)", "fill:var(--muted);font-size:10px");
-    spanLabel(s0, e1, "fill:#fff;font-weight:600", "fill:var(--data);font-size:10px;font-weight:600");
+  const breaks = blocks.slice(1).map((bl, i) => [blocks[i][1], bl[0]]);
+  [...pieces.map(p => [p[0], p[1], p[2] ? "after" : "data"]), ...breaks.filter(([s0, e0]) => !t.personal.some(([p0, p1]) => p0 < e0 && p1 > s0)), ...t.personal.map(p => [...p, "personal"])].sort((p, q) => p[0] - q[0]).forEach(([s0, e0, kind]) =>
+    {
+    const work = kind && kind !== "personal";
+    spanLabel(s0, e0, work ? `fill:var(--on-${kind});font-weight:600` : kind ? "fill:var(--bg);font-weight:600" : "",
+      work ? `fill:color-mix(in srgb, var(--${kind}) 60%, var(--ink));font-weight:600` : "");
   });
-  const labels = [];
-  const mark = (ts, color, dash, label) => {
-    if (ts < a || ts > b) return;
-    svg.append(s("line", { x1: x(ts), x2: x(ts), y1: barY - 14, y2: barY + barH + 10, stroke: color, "stroke-width": 2, "stroke-dasharray": dash }));
-    if (label) labels.push({ x: x(ts), text: label, color });
-  };
-  if (t.is_workday) {
-    mark(t.we - g.alerts.wind_down_minutes_before_end * 60, "var(--warn)", "4 3");
-    mark(t.we, "var(--muted)", "", `End ${clock(t.we)}`);
-    if (t.closed_at) mark(t.closed_at, "var(--ok)", "", `Closed ${clock(t.closed_at)}`);
-  }
-  if (t.is_today) mark(t.now, "var(--data)", "", `Now ${clock(t.now)}`);
-  if (t.sessions.length) {
-    const started = Math.min(...t.sessions.map(([s0]) => s0));
-    mark(started, "var(--ink)", "", `Started ${clock(started)}`);
-  }
-  placeLabels(labels, W).forEach(l =>
-    svg.append(s("text", { x: l.x, y: 14, "text-anchor": "middle", text: l.text, style: "fill:" + l.color + ";font-weight:600" })));
-  dayAlerts(d).forEach(al => {
-    if (al.ts < a || al.ts > b) return;
-    const ax = x(al.ts);
-    svg.append(s("path", { d: `M${ax - 5},${barY - 16} L${ax + 5},${barY - 16} L${ax},${barY - 9} Z`, fill: "var(--warn)" }));
-  });
+  if (!blocks.length && !t.personal.length) svg.append(s("text", { x: W / 2, y: barY + barH / 2 + 4, "text-anchor": "middle", text: "Nothing recorded" }));
 
-  // Work outside the fixed window is summarised at the edges instead of widening the axis.
+  const labels = [];
+  const mark = (ts, label, strong) => {
+    if (ts < a || ts > b) return;
+    svg.append(s("line", { x1: x(ts), x2: x(ts), y1: 18, y2: strong ? below : barY, stroke: strong ? "var(--ink)" : "var(--control)", "stroke-width": strong ? 2 : 1 }));
+    labels.push({ x: x(ts), text: `${label} ${clock(ts)}`, style: strong ? "fill:var(--ink);font-weight:600" : "" });
+  };
+  if (t.sessions.length) mark(Math.min(...t.sessions.map(([s0]) => s0)), "Started");
+  if (t.is_workday) mark(t.we, "Workday ends");
+  if (t.closed_at) mark(t.closed_at, "Closed");
+  if (t.is_today) mark(t.now, "Now", true);
+
+  // Work outside the visible hours is summed at the edges instead of widening the axis.
   const outside = (lo, hi) => t.sessions.reduce((sum, [s0, e0]) => sum + Math.max(0, Math.min(e0, hi) - Math.max(s0, lo)), 0);
   const before = outside(t.day_start, a), after = outside(b, t.day_end);
-  if (before >= 60) svg.append(s("text", { x: 2, y: barY - 14, text: `◂ ${dur(before)} earlier`, style: "fill:var(--after);font-weight:600" }));
-  if (after >= 60) svg.append(s("text", { x: W - 2, y: barY - 14, "text-anchor": "end", text: `${dur(after)} later ▸`, style: "fill:var(--after);font-weight:600" }));
+  if (before >= 60) labels.push({ x: 0, text: `${dur(before)} earlier`, style: "" });
+  if (after >= 60) labels.push({ x: W, text: `${dur(after)} later`, style: "" });
+  // On a narrow window keep the labels that matter most now.
+  const room = () => labels.reduce((sum, l) => sum + l.text.length * LABEL_CHAR_PX * (l.style ? 1.1 : 1) + LABEL_GAP_PX, 0) <= W;
+  for (const drop of ["Started", "Workday ends", "Closed"]) {
+    const i = labels.findIndex(l => l.text.startsWith(drop));
+    if (!room() && i >= 0) labels.splice(i, 1);
+  }
+  placeLabels(labels, W).forEach(l => svg.append(s("text", { x: l.x, y: 12, "text-anchor": "middle", text: l.text, style: l.style })));
 
   if (!tl.ui) tl.ui = { cursor: h("div", { class: "tl-cursor", hidden: true }), brush: h("div", { class: "tl-brush", hidden: true }), tip: h("div", { class: "tl-tip", hidden: true }) };
   el.replaceChildren(svg, tl.ui.cursor, tl.ui.brush, tl.ui.tip);
-  $("tlZoom").textContent = tl.view ? `${clock(a)} – ${clock(b)}` : "";
-  $("tlReset").disabled = !tl.view;
+  $("tlReset").hidden = !tl.view;
+  $("tlHint").hidden = !!tl.view;
 }
-
-const dayAlerts = d => d.alerts.filter(al => al.ts >= d.timeline.day_start && al.ts < d.timeline.day_end);
 
 function setTimelineView(a, b) {
   const t = tl.d.timeline, lo = t.day_start, hi = t.day_end;
@@ -753,9 +843,9 @@ function timelineTsAt(clientX) {
 
 /* Marker labels sit above their lines; when two would overlap, they are pushed apart
    (the lines stay put) and kept inside the chart. Widths are estimated from the text. */
-const LABEL_CHAR_PX = 6.8, LABEL_GAP_PX = 10;
+const LABEL_CHAR_PX = 6.6, LABEL_GAP_PX = 10;
 function placeLabels(labels, width) {
-  const placed = [...labels].sort((p, q) => p.x - q.x).map(l => ({ ...l, w: l.text.length * LABEL_CHAR_PX }));
+  const placed = [...labels].sort((p, q) => p.x - q.x).map(l => ({ ...l, w: l.text.length * LABEL_CHAR_PX * (l.style ? 1.1 : 1) }));
   placed.forEach((l, i) => {
     l.x = Math.min(Math.max(l.x, l.w / 2), width - l.w / 2);
     const prev = placed[i - 1];
@@ -772,25 +862,25 @@ function hideTimelineTip() { if (tl.ui) { tl.ui.cursor.hidden = true; tl.ui.tip.
 
 function timelineTip(ts) {
   const d = tl.d, t = d.timeline, [a, b] = timelineRange(), lim = workLimits(t);
-  const rows = [h("b", { text: clock(ts) })];
   const personal = t.personal.find(([s0, e0]) => ts >= s0 && ts < e0);
   const block = timelineBlocks(t, d.settings).find(([s0, e0]) => ts >= s0 && ts < e0);
-  if (personal) rows.push(h("div", { text: `Personal time · ${clock(personal[0])} – ${clock(personal[1])}` }));
+  const span = ([s0, e0]) => `${clock(s0)} to ${clock(e0)}`;
+  const rows = [];
+  if (personal) rows.push(h("b", { text: "Personal time" }), h("div", { text: span(personal) }));
   else if (block) {
-    const after = ts < lim[0] || ts >= lim[1], [s0, e0, worked, breaks] = block;
-    const detail = breaks ? `, ${dur(worked)} worked with ${breaks} short break${breaks > 1 ? "s" : ""}` : `, ${dur(e0 - s0)}`;
-    rows.push(h("div", { text: `Working${after ? " (after hours)" : ""} · ${clock(s0)} – ${clock(e0)}${detail}` }));
-  } else rows.push(h("div", { class: "muted", text: t.is_today && ts > t.now ? "Later today" : "Away, idle or not tracked" }));
+    const [s0, e0, worked, breaks] = block;
+    rows.push(h("b", { text: ts < lim[0] || ts >= lim[1] ? "Working after hours" : "Working" }),
+      h("div", { text: `${span(block)}, ${dur(breaks ? worked : e0 - s0)}` }));
+    if (breaks) rows.push(h("div", { class: "quiet", text: `Not counting ${breaks} short break${breaks > 1 ? "s" : ""}` }));
+  } else rows.push(h("b", { text: clock(ts) }), h("div", { class: "quiet", text: t.is_today && ts > t.now ? "Later today" : "Away or not tracked" }));
   const meeting = t.meetings.find(([s0, e0]) => ts >= s0 && ts < e0);
-  if (meeting) rows.push(h("div", { style: "color:var(--meet);font-weight:600", text: `Zoom meeting · ${clock(meeting[0])} – ${clock(meeting[1])}, ${dur(meeting[1] - meeting[0])}` }));
+  if (meeting) rows.push(h("div", { text: `Zoom meeting, ${span(meeting)}` }));
   const hour = new Date(ts * 1000).getHours(), top = t.hours[hour];
-  if (top && top.length) {
-    rows.push(h("div", { class: "muted", style: "margin-top:6px", text: `${pad(hour)}:00 – ${pad((hour + 1) % 24)}:00` }));
-    top.forEach(([name, secs]) => rows.push(h("div", { class: "kv-row" }, h("span", { text: name }), h("span", { text: dur(secs) }))));
-  }
+  if (top && top.length) rows.push(h("div", { class: "top" }, h("span", { text: `Between ${pad(hour)}:00 and ${pad((hour + 1) % 24)}:00` }),
+    ...top.map(([name, secs]) => h("div", {}, h("span", { text: name }), h("span", { text: dur(secs) })))));
   const near = (b - a) * 0.012;
-  dayAlerts(d).filter(al => Math.abs(al.ts - ts) <= near).forEach(al =>
-    rows.push(h("div", { class: "alert-row", text: `Alert ${clock(al.ts)}: ${al.message}` })));
+  d.alerts.filter(al => Math.abs(al.ts - ts) <= near).slice(0, 2).forEach(al =>
+    rows.push(h("div", { class: "top", text: `Alert at ${clock(al.ts)}: ${al.message}` })));
   return rows;
 }
 
@@ -839,182 +929,173 @@ function initTimeline() {
       setTimelineView(a + shift, b + shift);
     }
   }, { passive: false });
+  el.addEventListener("pointercancel", () => { tl.drag = null; if (tl.ui) tl.ui.brush.hidden = true; });
   el.addEventListener("dblclick", () => { if (tl.d) { tl.view = null; hideTimelineTip(); drawRibbon(); } });
   $("tlReset").addEventListener("click", () => { if (tl.d) { tl.view = null; drawRibbon(); } });
 }
 initTimeline();
 
-function renderKpis(d) {
-  const g = d.settings.goals, T = d.totals, el = $("kpis");
-  const nWork = workdaysIn(d.daily);
-  const expT = nWork * g.daily_target_hours * 3600, expC = nWork * g.daily_ceiling_hours * 3600;
-  const filtered = !!(state.app || state.domain || state.scope !== "all");
-  const k = (label, value, sub, status) => h("div", { class: "kpi" }, h("span", { class: "l", text: label }), h("span", { class: "v" }, ...value), sub, status || h("div", { class: "d" }));
+/* ---------- hours per day ---------- */
+function niceStep(max) { return max <= 6 ? 2 : max <= 14 ? 4 : 8; }
 
-  let st = null;
-  if (!filtered && expT > 0) st = T.active <= expT ? chip("ok", "Within target") : expC > 0 && T.active > expC ? chip("over", "Over limit") : chip("warn", "Over target");
-  const w = d.week;
-  let wst = w.ceiling && w.active >= w.ceiling ? chip("over", "Over weekly limit") : w.target && w.active >= w.target ? chip("warn", "Target reached") : w.target || w.ceiling ? chip("ok", "On track") : null;
-  const perDayAfter = T.after / Math.max(1, d.n_days);
-  const ast = filtered ? null : perDayAfter <= 900 ? chip("ok", "Boundaries held") : perDayAfter <= 3600 ? chip("warn", "Creeping") : chip("over", "Spilling over");
-  const lng = d.sessions.longest;
-  const lst = lng > 7200 ? chip("warn", "Long stretch") : null;
-  const wr = d.wrapped;
-  const rst = wr.of === 0 ? null : wr.ok === wr.of ? chip("ok", "All on time") : wr.ok * 2 >= wr.of ? chip("warn", "Some late") : chip("over", "Mostly late");
-
-  el.replaceChildren(
-    k(filtered ? "Active time (filtered)" : "Active time", [dur(T.active)], delta(T.active, T.prev_active, true), st),
-    k("This week", [dur(w.active), h("small", { text: ` / ${dur(w.target)}` })], h("div", { class: "d", text: `Limit ${dur(w.ceiling)}` }), wst),
-    k("After hours", [dur(T.after)], delta(T.after, T.prev_after, true), ast),
-    k("Longest stretch", [lng ? dur(lng) : "\u2013"], h("div", { class: "d", text: "Without a 5 min pause" }), lst),
-    k("Breaks per day", [d.sessions.avg_breaks ? d.sessions.avg_breaks.toFixed(1) : "\u2013"], h("div", { class: "d", text: "Pauses of 5 min or more" })),
-    k("Days wrapped on time", [wr.of ? `${wr.ok}` : "\u2013", h("small", { text: wr.of ? ` / ${wr.of}` : "" })], h("div", { class: "d", text: "Under 15 min after hours" }), rst));
-}
-
-function niceStep(max) { return max <= 6 ? 1 : max <= 12 ? 2 : 4; }
 function renderDaily(d) {
-  const el = $("daily"), g = d.settings.goals, days = d.daily, n = days.length;
-  const W = 720, H = 250, L = 34, R = 8, T = 16, B = 30;
-  const maxData = Math.max(0, ...days.map(x => (x.in_secs + x.after_secs) / 3600));
-  const step = niceStep(Math.max(maxData, g.daily_ceiling_hours));
-  const yMax = Math.ceil(Math.max(maxData, g.daily_ceiling_hours * 1.1, 1) / step) * step;
+  const el = $("daily"), g = d.settings.goals, w = d.week, filtered = isFiltered();
+  const month = state.view === "30d";
+  // The payload covers whole weeks and one extra before; show the period itself.
+  const days = month ? d.daily.filter(x => x.in_range) : d.daily.filter(x => x.day >= w.from);
+  const thisWeek = w.from === weekStartOf(d.today);
+  $("dailyTitle").textContent = state.view === "day" ? (thisWeek ? "This week" : "That week") : "Hours by day";
+  $("dailySub").textContent = state.view !== "day" || filtered ? ""
+    : `${dur(w.active)}${w.target ? ` of ${goalText(w.target)}` : ""}${thisWeek && d.to === d.today && w.projection ? `, on pace for ${dur(w.projection)}` : d.to < d.today && d.to < addDays(w.from, 6) ? ` by ${dayName(d.to, { weekday: "long" })}` : ""}`;
+
+  const W = Math.max(280, el.clientWidth), H = 210, L = month ? 32 : 0, R = filtered ? 0 : 92, T = 20, B = 26, n = days.length;
+  const goals = filtered ? [] : [[g.daily_target_hours, "target"], [g.daily_ceiling_hours, "limit"]].filter(([v]) => v > 0);
+  const hours = x => (x.in_secs + x.after_secs) / 3600;
+  const maxData = Math.max(0, ...days.map(hours)), yMax = Math.max(maxData, ...goals.map(([v]) => v), 1) * 1.04;
   const y = v => T + (H - T - B) * (1 - v / yMax);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Active hours per day with target and limit lines" });
-  for (let v = 0; v <= yMax; v += step) {
-    svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)" }));
-    svg.append(s("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", text: v + "h" }));
-  }
-  const slot = (W - L - R) / n, bw = Math.min(34, slot * 0.68);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "group", "aria-label": "Active hours per day" });
+  if (month) for (let v = 0, step = niceStep(yMax); v <= yMax; v += step) {
+    svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)" }), s("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", text: v + "h" }));
+  } else svg.append(s("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: "var(--line)" }));
+
+  // Labels of a target and limit that are close together are nudged apart.
+  const nudge = goals.length > 1 ? Math.max(0, 16 - Math.abs(y(goals[0][0]) - y(goals[1][0]))) / 2 : 0;
+  goals.forEach(([v, what]) => svg.append(
+    s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--control)", "stroke-dasharray": what === "limit" ? "none" : "4 4" }),
+    s("text", { x: W - R + 8, y: y(v) + 4 + (what === "limit" ? -nudge : nudge), text: `${goalText(v * 3600)} ${what}` })));
+
+  const slot = (W - L - R) / n, bw = Math.min(60, slot * 0.74);
   days.forEach((day, i) => {
-    const cx = L + slot * i + slot / 2, inH = day.in_secs / 3600, afH = day.after_secs / 3600, tot = inH + afH;
-    const g2 = s("g", { opacity: day.in_range ? 1 : 0.4 });
-    if (inH > 0) g2.append(s("rect", { x: cx - bw / 2, y: y(inH), width: bw, height: y(0) - y(inH), fill: "var(--data)", rx: 2 }));
-    if (afH > 0) g2.append(s("rect", { x: cx - bw / 2, y: y(tot), width: bw, height: y(inH) - y(tot), fill: "var(--after)", rx: 2 }));
-    if (tot > g.daily_ceiling_hours && g.daily_ceiling_hours > 0) g2.append(s("rect", { x: cx - bw / 2 - 1.5, y: y(tot) - 1.5, width: bw + 3, height: y(0) - y(tot) + 1.5, fill: "none", stroke: "var(--over)", "stroke-width": 2, rx: 3 }));
-    svg.append(g2);
-    // The chart spans whole weeks, so on long ranges only each week's first day is labelled.
-    const label = n <= 16 || i % 7 === 0 ? `${DAY_NAMES[(toDate(day.day).getDay() + 6) % 7]} ${toDate(day.day).getDate()}` : "";
-    svg.append(s("text", { x: cx, y: H - 10, "text-anchor": "middle", text: label, style: day.workday ? "" : "opacity:.6" }));
-    svg.append(s("rect", { class: "bar-hit", x: cx - slot / 2, y: T, width: slot, height: H - T - B, tabindex: 0, role: "button",
-      "aria-label": `${dayName(day.day)}: ${dur(day.in_secs + day.after_secs)} active. Show this day.` }, s("title", { text: `${dayName(day.day)}\nWork hours ${dur(day.in_secs)}\nAfter hours ${dur(day.after_secs)}` })));
-    const hit = svg.lastChild;
-    const go = () => { state.range = "custom"; state.from = state.to = day.day; load(); };
+    const cx = L + slot * i + slot / 2, inH = day.in_secs / 3600, tot = hours(day);
+    const shown = state.view !== "day" || day.day === d.from, future = day.day > d.today;
+    const bar = s("g", { opacity: shown ? 1 : 0.6 });
+    if (inH > 0) bar.append(s("rect", { x: cx - bw / 2, y: y(inH), width: bw, height: y(0) - y(inH), fill: "var(--data)" }));
+    if (tot > inH) bar.append(s("rect", { x: cx - bw / 2, y: y(tot), width: bw, height: y(inH) - y(tot), fill: "var(--after)" }));
+    svg.append(bar);
+    // The total sits at the foot of its bar, clear of the target and limit lines.
+    if (!month && tot > 0 && bw >= 52) {
+      const inside = y(0) - y(inH || tot) >= 22;
+      svg.append(s("text", { x: cx, y: inside ? y(0) - 8 : y(tot) - 6, "text-anchor": "middle", text: dur(day.in_secs + day.after_secs),
+        style: `fill:var(${!inside || !shown ? "--ink" : inH > 0 ? "--on-data" : "--on-after"});font-weight:600` }));
+    }
+    const label = !month ? `${DAY_NAMES[(toDate(day.day).getDay() + 6) % 7]}${slot >= 48 ? ` ${toDate(day.day).getDate()}` : ""}`
+      : day.day === weekStartOf(day.day) ? shortDay(day.day) : "";
+    svg.append(s("text", { x: cx, y: H - 6, "text-anchor": "middle", text: label, style: state.view === "day" && shown ? "fill:var(--ink);font-weight:600" : "" }));
+    if (future) return;
+    const text = `${dayName(day.day)}: ${dur(day.in_secs + day.after_secs)}${day.after_secs >= 60 ? `, ${dur(day.after_secs)} of it after hours` : ""}`;
+    const go = () => { state.view = "day"; state.at = day.day === todayKey ? null : day.day; load(); };
+    const hit = s("rect", { class: "bar-hit", x: cx - slot / 2, y: 0, width: slot, height: H, rx: 4, tabindex: 0, role: "button", "aria-label": `${text}. Open this day.` }, s("title", { text }));
     hit.addEventListener("click", go);
     hit.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    svg.append(hit);
   });
-  const line = (v, color, label) => {
-    if (!(v > 0) || v > yMax) return;
-    svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: color, "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
-    svg.append(s("text", { x: W - R - 2, y: y(v) - 4, "text-anchor": "end", text: label, style: `fill:${color};font-weight:600` }));
-  };
-  line(g.daily_target_hours, "var(--ok)", `target ${hrs(g.daily_target_hours)}`);
-  line(g.daily_ceiling_hours, "var(--over)", `limit ${hrs(g.daily_ceiling_hours)}`);
+  // A refresh rebuilds the chart; keep keyboard focus on the same bar.
+  const focused = [...el.querySelectorAll(".bar-hit")].indexOf(document.activeElement);
   el.replaceChildren(svg);
-  $("dailySub").textContent = "Outlined bars are over your daily limit. Click a bar to open that day.";
+  if (focused >= 0) el.querySelectorAll(".bar-hit")[focused]?.focus();
+  $("dailyLegend").hidden = state.view === "day";   // the timeline above has the same one
+  $("dailyLegend").replaceChildren(legendItem("var(--data)", "Work hours"), legendItem("var(--after)", "After hours"));
 }
 
-function renderWeek(d) {
-  const w = d.week, el = $("week");
-  const axisMax = Math.max(w.ceiling * 1.2, w.active * 1.1, w.target * 1.2, 1);
-  const p = v => Math.min(100, v / axisMax * 100) + "%";
-  const cls = w.ceiling && w.active >= w.ceiling ? "over" : w.target && w.active >= w.target ? "warn" : "";
-  const mon = w.from, sun = addDays(mon, 6);
-  const diff = w.active - w.expected;
-  const lines = [];
-  if (w.frac < 0.05) lines.push(h("div", { text: "The week has just started." }));
-  else lines.push(h("div", {}, `${dur(Math.abs(diff))} ${diff > 0 ? "above" : "below"} an even pace for this point in the week.`));
-  if (w.projection) {
-    const pj = w.projection, c = w.ceiling && pj > w.ceiling ? chip("over", "Over limit") : w.target && pj > w.target ? chip("warn", "Over target") : chip("ok", "Within target");
-    lines.push(h("div", {}, `At this pace the week ends near ${dur(pj)} `, c));
-  }
-  el.replaceChildren(
-    h("div", { class: "ph" }, h("h2", { text: "Week pace" }), h("span", { class: "sub", text: `${dayName(mon, { month: "short", day: "numeric" })} \u2013 ${dayName(sun, { month: "short", day: "numeric" })}` })),
-    h("div", { class: "wk-big" }, dur(w.active), h("span", { class: "sub", text: ` of ${dur(w.target)} target` })),
-    h("div", { class: "track", role: "img", "aria-label": `${dur(w.active)} active this week; target ${dur(w.target)}; limit ${dur(w.ceiling)}` },
-      h("div", { class: "fill " + cls, style: `width:${p(w.active)}` }),
-      h("div", { class: "tick exp", style: `left:${p(w.expected)}` }, h("span", { text: "even pace" })),
-      h("div", { class: "tick", style: `left:${p(w.target)}` }, h("span", { text: "target" })),
-      h("div", { class: "tick", style: `left:${p(w.ceiling)}` }, h("span", { text: "limit" }))),
-    h("div", { class: "kv" }, ...lines),
-    h("p", { class: "note", text: "WHO and ILO link regular 55 hour weeks to higher stroke and heart-disease risk. Tracked active time undercounts time at the desk." }));
-}
+/* ---------- apps and websites ---------- */
+const USAGE_ROWS = 8, USAGE_ALL = 10;   // up to 10 are simply listed
+const usageOpen = { app: false, domain: false };
 
-const TABLE_ROWS = 10;
+function letterTile(name) { return h("span", { class: "tile", "aria-hidden": "true", text: (name.match(/[\p{L}\p{N}]/u) || ["?"])[0] }); }
 
-function renderTable(el, rows, d, kind) {
-  if (!rows.length) { el.replaceChildren(h("div", { class: "empty", text: "No activity recorded for this selection." })); return; }
-  const total = rows.reduce((a, r) => a + r.secs, 0) || 1, max = rows[0].secs || 1;
-  const sel = state[kind];
-  const head = h("tr", {}, h("th", { text: kind === "app" ? "Application" : "Website" }), h("th", { class: "n", text: "Time" }), h("th", { class: "n", text: "Share" }), state.compare ? h("th", { class: "n", text: "vs previous" }) : null);
-  const body = rows.map(r => {
-    const p = pct(r.secs, r.prev);
-    const cell = !state.compare ? null : h("td", { class: "n " + (p > 0 ? "up" : "flat"), text: p === null ? "new" : `${p > 0 ? "\u25B2" : p < 0 ? "\u25BC" : "\u2013"} ${Math.abs(p)}%` });
-    return h("tr", { class: sel === r.name ? "sel" : "" },
-      h("td", {}, h("div", { class: "nm" },
-          h("img", { class: "ico", alt: "", loading: "lazy", src: `/api/icon?${kind}=${encodeURIComponent(r.name)}`, onerror: e => { e.target.style.visibility = "hidden"; } }),
-          h("button", { class: "link", title: r.name, "aria-pressed": String(sel === r.name), text: r.name, onclick: () => { state[kind] = sel === r.name ? "" : r.name; load(); } })),
-        h("div", { class: "mini" }, h("i", { style: `width:${r.secs / max * 100}%` }))),
-      h("td", { class: "n", text: dur(r.secs) }), h("td", { class: "n", text: Math.round(r.secs / total * 100) + "%" }), cell);
-  });
-  // Show the top rows and scroll the rest; keep the scroll position across auto-refresh.
-  const scrollTop = el.querySelector(".tscroll")?.scrollTop || 0;
-  const wrap = h("div", { class: "tscroll" }, h("table", {}, h("thead", {}, head), h("tbody", {}, body)));
-  el.replaceChildren(wrap);
-  if (body.length > TABLE_ROWS) wrap.style.maxHeight = body[TABLE_ROWS].offsetTop + "px";
-  wrap.scrollTop = scrollTop;
+function renderUsage(el, rows, d, kind) {
+  if (!rows.length) { el.replaceChildren(h("p", { class: "quiet", style: "padding:4px 8px", text: kind === "app" ? "No apps recorded." : "No websites recorded." })); return; }
+  const max = rows[0].secs || 1, compared = !!comparedTo(d), selected = state[kind];
+  const change = r => { const diff = r.secs - r.prev; return Math.abs(diff) < 60 ? "" : `${diff > 0 ? "+" : "\u2212"}${dur(Math.abs(diff))}`; };
+  const shown = usageOpen[kind] || rows.length <= USAGE_ALL ? rows : rows.slice(0, USAGE_ROWS);
+  const focused = document.activeElement?.dataset?.use;
+  const list = shown.map(r => h("button", { class: "use", title: r.name, "data-use": `${kind}:${r.name}`, "aria-pressed": String(selected === r.name),
+    onclick: () => { state[kind] = selected === r.name ? "" : r.name; load(); } },
+    h("img", { class: kind === "app" ? "logo" : "logo site", alt: "", loading: "lazy", src: `/api/icon?${kind}=${encodeURIComponent(r.name)}`, onerror: e => e.target.replaceWith(letterTile(r.name)) }),
+    h("span", { class: "name", text: r.name }),
+    h("span", { class: "meter" }, h("i", { style: `width:${r.secs / max * 100}%` })),
+    h("span", { class: "time", text: dur(r.secs) }),
+    h("span", { class: "change", text: change(r) })));
+  el.classList.toggle("compared", compared);
+  el.replaceChildren(...list, ...(rows.length > USAGE_ALL ? [h("button", { class: "btn plain more", "data-use": `${kind}:`, text: usageOpen[kind] ? "Show fewer" : `Show all ${rows.length}`,
+    onclick: () => { usageOpen[kind] = !usageOpen[kind]; renderUsage(el, rows, d, kind); } })] : []));
+  if (focused?.startsWith(kind + ":")) [...el.children].find(c => c.dataset.use === focused)?.focus();
 }
 
 function renderHeat(d) {
   const el = $("heat"), g = d.settings, max = Math.max(1, ...d.heat.flat());
   const ws = +g.work_start.slice(0, 2), we = Math.ceil((+g.work_end.slice(0, 2) * 60 + +g.work_end.slice(3)) / 60);
-  const names = DAY_NAMES;
   const kids = [];
   weekOrder().forEach(wd => {
-    const row = d.heat[wd];
-    kids.push(h("span", { class: "rl", text: names[wd] }));
-    row.forEach((v, hr) => {
+    kids.push(h("span", { class: "row-name", text: DAY_NAMES[wd] }));
+    d.heat[wd].forEach((v, hr) => {
       const off = !g.work_days.includes(wd) || hr < ws || hr >= we;
-      const c = h("div", { class: "c", title: `${names[wd]} ${pad(hr)}:00 \u2013 ${dur(v)}` });
-      if (v > 0) c.style.background = `color-mix(in srgb, var(${off ? "--after" : "--data"}) ${Math.max(12, Math.round(v / max * 100))}%, transparent)`;
+      const c = h("div", { class: "cell", title: `${DAY_NAMES[wd]} ${pad(hr)}:00, ${dur(v)}` });
+      if (v > 0) c.style.background = `color-mix(in srgb, var(${off ? "--after" : "--data"}) ${Math.max(30, Math.round(v / max * 100))}%, var(--bg))`;
       kids.push(c);
     });
   });
   kids.push(h("span"));
-  [0, 6, 12, 18].forEach(hr => kids.push(h("span", { class: "cl", text: pad(hr) + ":00" })));
+  [0, 6, 12, 18].forEach(hr => kids.push(h("span", { class: "hour", text: pad(hr) + ":00" })));
   el.replaceChildren(...kids);
 }
+
+function renderAlerts(d) {
+  const day = state.view === "day";
+  $("alertsBox").hidden = !d.alerts.length;
+  $("alertsCount").textContent = ` ${d.alerts.length}`;
+  $("alerts").classList.toggle("one-day", day);
+  $("alerts").replaceChildren(...d.alerts.map(a => h("li", {},
+    h("time", { text: day ? clock(a.ts) : `${shortDay(fmtDate(new Date(a.ts * 1000)))}, ${clock(a.ts)}` }), h("span", { text: a.message }))));
+}
+$("alertsBox").open = readFold("alerts");
+$("alertsBox").addEventListener("toggle", () => saveFold("alerts", $("alertsBox").open));
 
 async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-WT": "1" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error("HTTP " + r.status);
 }
 
-const ALERT_STYLES = {
-  banner: "Notification (top right, may be hidden by Focus)",
-  dialog: "System dialog (closes itself after 2 min)",
-  overlay: "Floating card (stays until you close it)",
-};
+const ALERT_STYLES = { banner: "Notification", dialog: "Dialog for 2 minutes", overlay: "Card until closed" };
 
 /* Personal time: nothing is recorded and alerts wait until it ends. */
+let personalShown = null;
 function renderPersonal() {
   if (!data) return;
-  const el = $("personal"), p = data.personal, run = p.running;
-  const today = p.today_secs > 0 ? `${dur(p.today_secs)} today` : "";
-  if (run) {
-    const left = run.end - Date.now() / 1000;
-    if (left <= 0) { load(); return; }
-    el.className = "personal on";
-    el.title = `Ends at ${clock(run.end)}${today ? ` · ${today}` : ""}`;
-    el.replaceChildren(h("span", { text: `Personal time · ${dur(left)} left` }),
-      h("button", { class: "btn", text: "End", onclick: async () => { await post("/api/personal", { minutes: 0 }); load(); } }));
-  } else {
-    el.className = "personal";
-    el.title = today ? `Personal time: ${today}` : "Pause tracking and alerts for a while";
-    el.replaceChildren(h("span", { text: "Personal time" }),
-      ...data.settings.personal_time_minutes.map(m => h("button", { class: "btn", text: `${m}m`, onclick: async () => { await post("/api/personal", { minutes: m }); load(); } })));
+  const p = data.personal, run = p.running, left = run ? run.end - Date.now() / 1000 : 0;
+  if (run && left <= 0) { load(); return; }
+  const set = async minutes => { $("personalPop").hidePopover(); await post("/api/personal", { minutes }); load(); };
+  const key = run ? `on ${dur(left)}` : "off";
+  if (key !== personalShown) {
+    personalShown = key;
+    $("personal").replaceChildren(run
+      ? h("span", { class: "personal-on" }, `Personal time, ${dur(left)} left`, h("button", { class: "btn", text: "End", onclick: () => set(0) }))
+      : h("button", { class: "btn plain", popovertarget: "personalPop", text: "Personal time" }));
   }
+  if (!$("personalPop").matches(":popover-open")) $("personalPop").replaceChildren(
+    h("p", { class: "caption", text: `Pauses tracking and alerts.${p.today_secs > 0 ? ` You've taken ${dur(p.today_secs)} today.` : ""}` }),
+    ...data.settings.personal_time_minutes.map(m => h("button", { text: `Start ${m} minutes`, onclick: () => set(m) })));
 }
 setInterval(renderPersonal, 15000);
+
+/* Header menus open under their button and stay inside the window. */
+for (const pop of document.querySelectorAll("[popover]")) {
+  const opener = () => document.querySelector(`[popovertarget="${pop.id}"]`);
+  pop.addEventListener("toggle", e => {
+    if (e.newState !== "open") return;
+    const at = opener().getBoundingClientRect();
+    pop.style.top = at.bottom + 6 + "px";
+    pop.style.left = Math.max(8, Math.min(at.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + "px";
+    pop.querySelector("button, select")?.focus();
+  });
+  if (pop.classList.contains("menu")) pop.addEventListener("keydown", e => {
+    const items = [...pop.querySelectorAll("button:not([hidden])")], i = items.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); e.stopPropagation();
+    items[(to + items.length) % items.length].focus();
+  });
+}
 
 /* To-dos. Today holds open items planned for today or earlier (unfinished ones carry
    over) plus what was ticked off today; Tomorrow holds items for later days. Text typed
@@ -1038,34 +1119,35 @@ function finishTodoEdit(item, save) {
 
 function todoItem(item, list, today) {
   const dropped = item.dropped === 1 || item.dropped === true, done = !!item.done_at && !dropped;
-  const box = h("input", { type: "checkbox", checked: done, "aria-label": done ? "Mark as not done" : "Mark as done",
+  const startEdit = () => { todoEdit = { id: item.id, value: item.text }; renderSide(data); };
+  const box = h("input", { type: "checkbox", checked: done, "data-key": `done-${item.id}`, "aria-label": done ? "Mark as not done" : "Mark as done",
     onchange: () => changeTodo(done ? "undo" : "done", { id: item.id }) });
   const text = todoEdit && todoEdit.id === item.id
-    ? textBox({ class: "todo-edit", "data-key": `edit-${item.id}`, maxlength: TODO_MAX, rows: 1, "aria-label": "Edit to-do",
+    ? textBox({ class: "todo-edit", "data-key": `edit-${item.id}`, maxlength: TODO_MAX, rows: 1, "aria-label": "Edit to-do", dir: "auto",
         oninput: e => { todoEdit.value = e.target.value; },
         onblur: () => { if (todoEdit && todoEdit.id === item.id) finishTodoEdit(item, true); },
         onkeydown: e => {
           if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); finishTodoEdit(item, true); }
           else if (e.key === "Escape") finishTodoEdit(item, false);
         } }, todoEdit.value)
-    : h("span", { class: "todo-text", title: "Double-click to edit",
-        ondblclick: e => { if (e.target.closest("a")) return; todoEdit = { id: item.id, value: item.text }; renderSide(data); } },
+    : h("span", { class: "todo-text", dir: "auto",
+        ondblclick: e => { if (!e.target.closest("a")) startEdit(); } },
         linkify(item.text));
   const carried = list === "today" && item.for_day < today;
   const later = list === "tomorrow" && item.for_day > addDays(today, 1);
-  const tag = carried || later ? h("span", { class: "todo-since", text: `${carried ? "since" : "for"} ${dayName(item.for_day, { weekday: "short" })}` }) : null;
+  const tag = carried || later ? h("span", { class: "todo-since", text: `${carried ? "from" : "for"} ${sinceDay(item.for_day, today)}` }) : null;
   const target = list === "today" ? "tomorrow" : "today";
   const open = !item.done_at;
   return h("li", { class: "todo" + (done ? " done" : "") + (dropped ? " dropped" : "") }, box, text, tag,
-    h("span", { class: "todo-acts" },
-      open ? h("button", { class: "todo-act", text: list === "today" ? "\u2192" : "\u2190", title: `Move to ${target}`, "aria-label": `Move to ${target}`,
-        onclick: () => changeTodo("move", { id: item.id, for: target }) }) : null,
-      open ? h("button", { class: "todo-act done-act", text: "\u2713", title: "Mark as done", "aria-label": "Mark as done",
-        onclick: () => changeTodo("done", { id: item.id }) }) : null,
-      dropped ? h("button", { class: "todo-act", text: "\u21ba", title: "Restore", "aria-label": "Restore",
-        onclick: () => changeTodo("undo", { id: item.id }) }) : null,
-      open ? null : binButton(item)));
+    h("span", { class: "todo-acts" }, ...(open
+      ? [act("Edit", "M10.5 3.5l2 2L6 12l-2.6.6L4 10z", startEdit), act(`Move to ${target}`, target === "today" ? "M13 8H3m4-4L3 8l4 4" : "M3 8h10M9 4l4 4-4 4", () => changeTodo("move", { id: item.id, for: target }))]
+      : [dropped ? act("Restore", "M3 7h7a3 3 0 0 1 0 6H7M6 4L3 7l3 3", () => changeTodo("undo", { id: item.id })) : null, act("Delete", "M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.5 8.5h6l.5-8.5", () => changeTodo("delete", { id: item.id }))])));
 }
+const act = (label, path, onclick) => h("button", { class: "todo-act", title: label, "aria-label": label, onclick },
+  s("svg", { class: "icon-line", viewBox: "0 0 16 16", "aria-hidden": "true" }, s("path", { d: path })));
+
+/* A weekday is enough for the last week; older days need the date. */
+const sinceDay = (day, today) => Math.abs(diffDays(day, today)) < 7 ? dayName(day, { weekday: "short" }) : shortDay(day);
 
 /* Text with http(s) URLs turned into links that open in a new tab. Trailing
    punctuation stays outside the link. */
@@ -1080,15 +1162,6 @@ function linkify(text) {
   }
   parts.push(text.slice(last));
   return parts;
-}
-
-/* Deletes a done or dropped item for good. */
-function binButton(item) {
-  const btn = h("button", { class: "todo-act bin", title: "Delete for good", "aria-label": "Delete for good",
-    onclick: () => changeTodo("delete", { id: item.id }) });
-  btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + '<path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.8v4.4M9.2 6.8v4.4"/></svg>';
-  return btn;
 }
 
 function addTodo(list, text, split = false) {
@@ -1107,7 +1180,7 @@ function textBox(props, value) {
    empty box adds one item per line. */
 function todoAdder(list) {
   return textBox({ class: "todo-add", "data-key": `add-${list}`, rows: 1, maxlength: TODO_MAX, "aria-label": `Add a to-do for ${list}`,
-    placeholder: `Add a to-do for ${list} (Enter to add, Shift+Enter for a new line)`,
+    placeholder: list === "today" ? "Add a to-do" : "Add a to-do for tomorrow", dir: "auto",
     oninput: e => { todoDraft[list] = e.target.value; },
     onpaste: e => {
       const pasted = e.clipboardData.getData("text");
@@ -1119,75 +1192,71 @@ function todoAdder(list) {
 }
 
 function todoGroup(title, items, list, today) {
-  return h("div", { class: "todo-group" }, h("b", { text: title }),
-    h("ul", { class: "todos" }, items.map(item => todoItem(item, list, today))), todoAdder(list));
+  const doneCount = items.filter(item => item.done_at && !item.dropped).length;
+  return h("section", { class: "todo-group" },
+    h("div", { class: "list-title" }, h("h2", { text: title }), h("span", { class: "quiet", text: doneCount ? `${doneCount} of ${items.length} done` : "" })),
+    h("ul", {}, items.map(item => todoItem(item, list, today))), todoAdder(list));
 }
 
 function renderSide(d) {
-  const el = $("side"), t = d.timeline, kids = [];
-  const isToday = d.to === d.today;
+  const el = $("side"), kids = [];
   // Re-rendering replaces the inputs; put focus and the caret back where they were.
-  const focused = document.activeElement?.dataset?.key, caret = document.activeElement?.selectionStart;
-  if (isToday) {
-    const { today: todayItems, tomorrow } = d.todos;
-    const doneCount = todayItems.filter(item => item.done_at && !item.dropped).length;
-    kids.push(h("div", { class: "ph" }, h("h2", { text: "To-do" }),
-      h("span", { class: "sub", text: todayItems.length ? `${doneCount} of ${todayItems.length} done today` : "" })));
-    kids.push(todoGroup("Today", todayItems, "today", d.today), todoGroup("Tomorrow", tomorrow, "tomorrow", d.today));
-    kids.push(t.closed_at
-      ? h("div", { class: "row-actions" },
-          h("span", { class: "sub", text: `Day closed at ${clock(t.closed_at)}; time since counts as after hours.` }),
-          h("button", { class: "btn", text: "Reopen day", onclick: async () => { await post("/api/close", { reopen: true }); load(); } }))
-      : h("div", { class: "row-actions" },
-          h("button", { class: "btn primary", text: "Close the day", onclick: async () => { await post("/api/close", {}); load(); } }),
-          h("span", { class: "sub", text: "Time after closing counts as after hours." })));
-  } else if (d.done_on_day.length) {
-    kids.push(h("div", { class: "ph" }, h("h2", { text: `Done on ${dayName(t.day, { weekday: "long" })}` })),
-      h("ul", { class: "todos" }, d.done_on_day.map(item => h("li", { class: item.dropped ? "todo dropped" : "todo done" },
-        h("span", { class: "todo-text" }, linkify(item.text)), h("span", { class: "todo-since", text: item.dropped ? "dropped" : clock(item.done_at) })))));
+  const focused = el.contains(document.activeElement) ? document.activeElement.dataset.key : null, caret = document.activeElement?.selectionStart;
+  if (state.view === "day" && d.to === d.today) {
+    kids.push(todoGroup("To do today", d.todos.today, "today", d.today), todoGroup("Tomorrow", d.todos.tomorrow, "tomorrow", d.today));
+  } else if (state.view === "day" && d.done_on_day.length) {
+    kids.push(h("div", { class: "list-title" }, h("h2", { text: "Done that day" })),
+      h("ul", {}, d.done_on_day.map(item => h("li", { class: "todo" + (item.dropped ? " dropped" : "") },
+        h("span", { class: "todo-text", dir: "auto" }, linkify(item.text)), h("span", { class: "todo-since", text: item.dropped ? "dropped" : clock(item.done_at) })))));
   }
-  const list = $("alerts");
-  list.replaceChildren();
-  if (!d.alerts.length) list.append(h("li", { class: "empty", text: "No alerts in this range." }));
-  d.alerts.forEach(a => list.append(h("li", {}, h("time", { text: `${dayName(fmtDate(new Date(a.ts * 1000)), { weekday: "short" })} ${clock(a.ts)}` }), h("span", { text: a.message }))));
   el.replaceChildren(...kids);
-  const refocus = el.querySelector(`[data-key="${focused || (todoEdit ? `edit-${todoEdit.id}` : "")}"]`);
-  if (refocus) {
-    refocus.focus();
-    if (focused && caret != null) refocus.setSelectionRange(caret, caret);
-  }
-  // Past days with nothing done have nothing to show; let the heatmap and alerts take the whole row.
   el.hidden = !kids.length;
-  for (const id of ["heatPanel", "alertsPanel"]) {
-    $(id).classList.toggle("s8", kids.length > 0);
-    $(id).classList.toggle("s12", !kids.length);
+  $("cols").classList.toggle("with-side", kids.length > 0);
+  const want = focused || (todoEdit ? `edit-${todoEdit.id}` : "");
+  const refocus = want && el.querySelector(`[data-key="${want}"]`);
+  if (refocus) {
+    refocus.focus({ preventScroll: true });
+    if (focused && caret != null) refocus.setSelectionRange?.(caret, caret);
   }
 }
 
 /* ---------- toolbar events ---------- */
-document.querySelectorAll("#ranges button").forEach(b => b.addEventListener("click", () => { state.range = b.dataset.r; load(); }));
+document.querySelectorAll("#views button").forEach(b => b.addEventListener("click", () => { state.view = b.dataset.v; load(); }));
 function stepBy(dir) {
   if (!data) return;
-  const n = diffDays(data.from, data.to) + 1;
-  let from = addDays(data.from, dir * n), to = addDays(data.to, dir * n);
-  if (to > data.today) return;
-  state.range = "custom"; state.from = from; state.to = to; load();
+  const at = addDays(state.at || todayKey, dir * { day: 1, week: 7, "30d": 30 }[state.view]);
+  const current = state.view === "week" ? weekStartOf(at) >= weekStartOf(todayKey) : at >= todayKey;
+  if (dir > 0 && !state.at) return;
+  state.at = current ? null : at;
+  load();
 }
 $("prev").addEventListener("click", () => stepBy(-1));
 $("next").addEventListener("click", () => stepBy(1));
+$("now").addEventListener("click", () => { state.at = null; load(); });
 document.addEventListener("keydown", e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select, dialog")) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select, dialog, [popover]")) return;
   if (e.key === "ArrowLeft") { e.preventDefault(); $("prev").click(); }
   else if (e.key === "ArrowRight" && !$("next").disabled) { e.preventDefault(); $("next").click(); }
 });
 $("fApp").addEventListener("change", e => { state.app = e.target.value; load(); });
 $("fDomain").addEventListener("change", e => { state.domain = e.target.value; load(); });
 $("fScope").addEventListener("change", e => { state.scope = e.target.value; load(); });
-$("cmp").addEventListener("change", e => { state.compare = e.target.checked; if (data) { renderToolbar(data); renderKpis(data); renderTable($("apps"), data.by_app, data, "app"); renderTable($("domains"), data.by_domain, data, "domain"); } });
-$("refresh").addEventListener("click", load);
-document.querySelectorAll("#dsSeg button").forEach(b => b.addEventListener("click", () => switchDataset(b.dataset.ds)));
+$("retry").addEventListener("click", load);
+$("sample").addEventListener("click", () => { $("morePop").hidePopover(); switchDataset("mock"); });
+$("sampleOff").addEventListener("click", () => switchDataset("real"));
+
+/* Charts are drawn at their real pixel width so text keeps its size; redraw when it changes. */
+let drawnWidth = 0;
+new ResizeObserver(() => {
+  const width = $("main").clientWidth;
+  if (!data || width === drawnWidth) return;
+  drawnWidth = width;
+  if (!$("tlSec").hidden) drawRibbon();
+  renderDaily(data);
+}).observe($("main"));
 
 $("export").addEventListener("click", () => {
+  $("morePop").hidePopover();
   if (!data) return;
   const q = v => `"${String(v).replace(/"/g, '""')}"`;
   const lines = ["section,name,work_hours_secs,after_hours_secs,total_secs"];
@@ -1202,7 +1271,9 @@ $("export").addEventListener("click", () => {
 /* ---------- settings ---------- */
 const dlg = $("dlg");
 $("settings").addEventListener("click", () => {
+  $("morePop").hidePopover();
   if (!data) return;
+  $("dErr").textContent = "";
   const g = data.settings;
   $("gDT").value = g.goals.daily_target_hours; $("gDC").value = g.goals.daily_ceiling_hours;
   $("gWT").value = g.goals.weekly_target_hours; $("gWC").value = g.goals.weekly_ceiling_hours;
@@ -1214,12 +1285,12 @@ $("settings").addEventListener("click", () => {
   for (const [id, key] of [["rSty", "routine_style"], ["iSty", "important_style"]])
     $(id).replaceChildren(...Object.entries(ALERT_STYLES).map(([v, label]) => h("option", { value: v, selected: v === g.alerts[key], text: label })));
   $("wD").replaceChildren(...weekOrder().map(i =>
-    h("label", {}, h("input", { type: "checkbox", value: i, checked: g.work_days.includes(i) }), DAY_NAMES[i])));
+    h("label", {}, h("input", { type: "checkbox", value: i, checked: g.work_days.includes(i) }), h("span", { text: DAY_NAMES[i] }))));
   $("wkS").replaceChildren(...weekOrder().map(i => h("option", { value: i, selected: i === g.week_starts_on, text: DAY_NAMES[i] })));
   $("dSH").replaceChildren(...Array.from({ length: 13 }, (_, hr) => h("option", { value: hr, selected: hr === g.day_starts_at_hour, text: pad(hr) + ":00" })));
   dlg.showModal();
 });
-$("dCancel").addEventListener("click", e => { e.preventDefault(); dlg.close(); });
+$("dCancel").addEventListener("click", () => dlg.close());
 $("testR").addEventListener("click", () => post("/api/test-alert", { style: $("rSty").value }));
 $("testI").addEventListener("click", () => post("/api/test-alert", { style: $("iSty").value }));
 $("form").addEventListener("submit", async e => {
@@ -1236,7 +1307,7 @@ $("form").addEventListener("submit", async e => {
     alerts: { enabled: $("aOn").checked, routine_style: $("rSty").value, important_style: $("iSty").value, continuous_work_minutes: +$("brk").value, early_start_from: $("early").value },
   };
   try { await post("/api/config", body); weekStart = body.week_starts_on; dlg.close(); load(); }
-  catch (err) { alert("Could not save. Check that times and numbers are valid."); }
+  catch (err) { $("dErr").textContent = "Not saved. Check the times and numbers."; }
 });
 
 /* ---------- textareas grow with their text ---------- */
@@ -1322,7 +1393,7 @@ function markdown(text) {
 
 function chatMsgEl(m) {
   if (m.role === "user") return h("div", { class: "msg user", text: m.text });
-  if (m.role === "tool") return h("div", { class: "chat-tool", text: "· " + m.text });
+  if (m.role === "tool") return h("div", { class: "chat-tool", text: m.text });
   if (m.role === "error") return h("div", { class: "msg err", text: m.text });
   const el = h("div", { class: "msg bot" });
   el.innerHTML = markdown(m.text);   // markdown() escapes all text before adding tags
@@ -1339,10 +1410,10 @@ function renderChat() {
   $("chat").classList.toggle("busy", !!chatAbort);
   $("chatSend").textContent = chatAbort ? "Stop" : "Send";
   if (!chat.msgs.length) {
-    log.replaceChildren(h("div", { class: "chat-hints" },
-      h("span", { class: "sub", text: "Claude reads your tracker data and can manage your to-dos and close or reopen the day, nothing else. Questions and the data it reads go to Anthropic under your Claude account." }),
-      ...["How did this week go?", "When do I lose focus?", "What's left on my to-do list?", "How much of today was meetings?"]
-        .map(q => h("button", { class: "btn", text: q, onclick: () => sendChat(q) }))));
+    log.replaceChildren(h("div", {},
+      h("p", { class: "quiet", text: "Claude can read your tracker data, change your to-dos, and close or reopen the day. Your questions and the data it reads go to Anthropic." }),
+      h("div", { class: "asks" }, ["How did this week go?", "When do I lose focus?", "What's left on my to-do list?", "How much of today was meetings?"]
+        .map(q => h("button", { text: q, onclick: () => sendChat(q) })))));
     return;
   }
   log.replaceChildren(...chat.msgs.map(chatMsgEl));
@@ -1399,7 +1470,9 @@ async function sendChat(text) {
 }
 
 $("chatBtn").addEventListener("click", () => { chat.open = !chat.open; saveChat(); renderChat(); if (chat.open) $("chatInput").focus(); });
-$("chatClose").addEventListener("click", () => { chat.open = false; saveChat(); renderChat(); });
+const closeChat = () => { chat.open = false; saveChat(); renderChat(); $("chatBtn").focus(); };
+$("chatClose").addEventListener("click", closeChat);
+$("chat").addEventListener("keydown", e => { if (e.key === "Escape") closeChat(); });
 $("chatNew").addEventListener("click", () => { chatAbort?.abort(); chat.session = null; chat.msgs = []; saveChat(); renderChat(); $("chatInput").focus(); });
 $("chatWide").addEventListener("click", () => {
   chat.width = chat.width > CHAT_NARROW ? CHAT_NARROW : Math.round(Math.min(900, innerWidth * 0.6));

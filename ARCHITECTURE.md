@@ -32,14 +32,14 @@ There are no dependencies beyond PyObjC: the standard library's `http.server`, `
 | Path | Role |
 |---|---|
 | `tracker.py` | Sampler, alert engine, HTTP API and chat bridge. One process, two threads. |
-| `dashboard.html` | The whole UI: timeline, KPIs, charts, tables, notes, settings dialog, chat panel. |
+| `dashboard.html` | The whole UI: summary, timeline, charts, app and website lists, to-dos, settings dialog, chat panel. |
 | `static/` | App icons and the web-app manifest, so Chrome or Safari can install the dashboard as an app. |
 | `install.sh` | Builds `.venv`, writes the launchd plist and (re)starts the agent. Run it again after code changes. |
 | `tools/query.py` | Runs one read-only SQL query and prints a table; `--settings` prints the effective settings. The chat's only way to read data. |
 | `tools/todo.py` | Lists, adds, ticks off, edits, moves and removes to-dos, and closes or reopens the day, through the HTTP API. The only write path the chat may use. |
 | `tools/common.py` | Shared by the helpers: resolves the data folder (`$WORKTRACKER_HOME`, else `data/`) and calls the local API. |
 | `requirements.txt` | PyObjC version range. `install.sh` reinstalls when it changes. |
-| `tools/make_mock_data.py` | Generates a seeded, randomised dataset in `data-mock/`, used by the dashboard's Data switch. |
+| `tools/make_mock_data.py` | Generates a seeded, randomised dataset in `data-mock/`, used by the dashboard's sample data option. |
 | `data/` | `tracker.db`, `config.json` and `logs/`. Git-ignored. |
 
 ## Sampling loop
@@ -99,7 +99,7 @@ Each alert has a key and fires at most once per scope (a day, or `W<week-start>`
 
 Renderers carry over only the state that has to survive a re-render:
 - timeline zoom;
-- table scroll positions;
+- which lists are expanded;
 - a to-do being typed or edited, and which input has focus.
 
 Unsent text is the only thing that overrides server data, so a change made elsewhere, such as from the chat, appears on the next refresh.
